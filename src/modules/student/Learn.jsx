@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import VoiceControlLearn from "../student/VoiceControl/VoiceControlLearn";
 import {
   ChevronRight,
   Calculator,
@@ -1735,7 +1736,7 @@ const QuickActionButton = ({ type, label, icon: Icon, onClick }) => (
           width: isTablet ? '200px' : '260px',
           backgroundColor: 'white',
           borderRight: '1px solid #e5e7eb',
-        }}>
+         }}>
           {isMobile && (
             <button
               onClick={() => setSidebarOpen(false)}
@@ -1800,7 +1801,11 @@ const QuickActionButton = ({ type, label, icon: Icon, onClick }) => (
               );
             })}
           </div>
+          
+
         </div>
+
+        
         {isMobile && sidebarOpen && (
           <div
             onClick={() => setSidebarOpen(false)}
@@ -2042,7 +2047,19 @@ const QuickActionButton = ({ type, label, icon: Icon, onClick }) => (
             )}
           </div>
         </div>
-      </div>
+       </div>
+       <VoiceControlLearn
+  subjects={subjects}
+  selectedSubject={selectedSubject}
+  chapters={currentChapters}
+  todayAgenda={todayAgenda}
+  navigate={navigate}
+  onSubjectChange={handleSubjectClick}
+  onChapterExpand={toggleChapterExpansion}
+  onSubtopicOpen={handleSubtopicClick}
+  onStartTask={navigateToTodaysTask}
+/>
+
     </div>
   );
 };

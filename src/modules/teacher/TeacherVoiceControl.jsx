@@ -807,7 +807,7 @@ export default function TeacherVoiceControl({ api }) {
           className={`bi ${isListening ? "bi-mic-fill" : "bi-mic"}`}
           style={{
             fontSize: "1.3rem",
-            color: isListening ? "#e11d48" : "#2D5D7B",
+            color: isListening ? "#f08da2ff" : "#2D5D7B",
           }}
         ></i>
       </button>

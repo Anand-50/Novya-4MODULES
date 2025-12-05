@@ -12,7 +12,7 @@ import {
   FaChevronDown,
   FaInfoCircle
 } from 'react-icons/fa';
-import './VoiceControl.css';
+import '../VoiceControl/VoiceControl.css';
 
 const VoiceControl = () => {
   const [isListening, setIsListening] = useState(false);
@@ -380,7 +380,7 @@ const VoiceControl = () => {
         }}
       >
         <FaMicrophone size={14} />
-        <span>Voice</span>
+        <span></span>
       </button>
     );
   }

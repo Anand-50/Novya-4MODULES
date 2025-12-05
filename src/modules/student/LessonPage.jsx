@@ -3,7 +3,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import VoiceAICommands from "../student/VoiceAICommands";
+import VoiceAICommands from "../student/VoiceControl/VoiceAICommands";
+import LessonVoiceCommands from "../student/VoiceControl/LessonVoiceCommands";
+
 
 import {
   CheckCircle,
@@ -806,6 +808,15 @@ Study this chapter carefully to master the concepts!
 
   return (
     <>
+    <LessonVoiceCommands
+  videoRef={videoRef}
+  setActiveTab={setActiveTab}
+  handleVoiceAI={(type, transcript) => handleVoiceTriggeredCommand(type, transcript)}
+  addNewNote={addNewNote}
+  saveNote={saveNote}
+  deleteActiveNote={() => activeNote && deleteNote(activeNote.id)}
+/>
+
       <ToastContainer
         position="top-center"
         autoClose={4000}
@@ -1012,11 +1023,11 @@ Study this chapter carefully to master the concepts!
               </div>
             )}
             {activeTab === 'ai-assistant' && (
+              
               <div className="ai-assistant-container">
                 <VoiceAICommands
                   onVoiceCommand={(cmdType, transcript) => handleVoiceTriggeredCommand(cmdType, transcript)}
                 />
-
                 {showHistory && (
                   <div className="history-modal">
                     <div className="history-header">
