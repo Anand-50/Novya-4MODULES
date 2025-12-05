@@ -1,8 +1,10 @@
-
+// src/pages/LessonPage.jsx
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import VoiceAICommands from "../student/VoiceAICommands";
+
 import {
   CheckCircle,
   FileText,
@@ -33,6 +35,8 @@ const LessonPage = () => {
   const videoRef = useRef(null);
   const chatContainerRef = useRef(null);
   const textareaRef = useRef(null);
+
+  // ... keep all your existing states unchanged
   const [isVideoCompleted, setIsVideoCompleted] = useState(false);
   const [showPdf, setShowPdf] = useState(false);
   const [showQuiz, setShowQuiz] = useState(false);
@@ -41,7 +45,7 @@ const LessonPage = () => {
   const [quizScore, setQuizScore] = useState(0);
   const [quizCompleted, setQuizCompleted] = useState(false);
   const [remainingChances, setRemainingChances] = useState(3);
- 
+
   // AI Assistant States
   const [chatMessages, setChatMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
@@ -70,442 +74,137 @@ const LessonPage = () => {
   // Video reward states
   const [skipped, setSkipped] = useState(false);
   const [pointsAwarded, setPointsAwarded] = useState(false);
- 
-  // Coin animation states
+
+  // coin animation states
   const [coins, setCoins] = useState([]);
   const [toastShown, setToastShown] = useState(false);
+
   const queryParams = new URLSearchParams(location.search);
   const chapterTitle = queryParams.get('chapterTitle') || `Chapter ${chapterNumber}`;
   const subtopicName = queryParams.get('subtopic');
+
   const getChapterKey = () => `quiz_chances_${classNumber}_${subject}_${chapterNumber}`;
   const getChapterDateKey = () => `quiz_date_${classNumber}_${subject}_${chapterNumber}`;
   const getVideoKey = () => `video_reward_${classNumber}_${subject}_${chapterNumber}_${subtopicName || 'main'}`;
   const getNotesKey = () => `sticky_notes_${classNumber}_${subject}_${chapterNumber}`;
   const getHistoryKey = () => `chat_history_${classNumber}_${subject}_${chapterNumber}`;
-  // MARK: UPDATED - Study plan functions with current date start and enhanced notification system
-  const saveStudyPlanToCalendar = (studyPlanContent) => {
-    try {
-      // Generate a unique ID for this study plan based on content
-      const planId = `plan_${classNumber}_${subject}_${chapterNumber}_${subtopicName || 'main'}_${Date.now()}`;
-     
-      // Use current date (when user requests the study plan) as start date
-      const startDate = new Date();
-     
-      // Parse the study plan and create calendar events starting from current date
-      const studyPlan = {
-        id: planId,
-        title: `${subject} - ${chapterTitle}${subtopicName ? ` - ${subtopicName}` : ''}`,
-        content: studyPlanContent,
-        subject: subject,
-        chapter: chapterTitle,
-        subtopic: subtopicName,
-        class: classNumber,
-        createdDate: startDate.toISOString(),
-        // Create study sessions starting from the current date (when user requested)
-        studySessions: generateStudySessionsFromPlan(studyPlanContent, startDate),
-        completed: false
-      };
-      // Save to localStorage
-      const existingPlans = JSON.parse(localStorage.getItem('studyPlans') || '[]');
-     
-      // Check for duplicates before adding
-      const isDuplicate = existingPlans.some(plan =>
-        plan.title === studyPlan.title &&
-        plan.subject === studyPlan.subject &&
-        plan.chapter === studyPlan.chapter
-      );
-      if (isDuplicate) {
-        console.log('Study plan already exists, skipping duplicate');
-        return true;
-      }
-      const updatedPlans = [...existingPlans, studyPlan];
-      localStorage.setItem('studyPlans', JSON.stringify(updatedPlans));
-      // Create notification with enhanced event dispatch
-      createStudyPlanNotification(studyPlan);
-      // Dispatch events to update navbar and other components
-      window.dispatchEvent(new CustomEvent('studyPlanAdded', {
-        detail: { studyPlan }
-      }));
-     
-      // Force refresh notifications in navbar
-      window.dispatchEvent(new CustomEvent('refreshNotifications'));
-      console.log('Study plan saved with start date:', startDate.toLocaleDateString(), studyPlan);
-      return true;
-    } catch (error) {
-      console.error('Error saving study plan:', error);
-      return false;
-    }
-  };
-  // MARK: UPDATED - Generate study sessions starting from the provided start date (current date)
-  // const generateStudySessionsFromPlan = (content, startDate) => {
-  // const sessions = [];
-   
-  // // Use the provided start date (when user requested the study plan)
-  // const studyStartDate = new Date(startDate);
-   
-  // // Simple parsing - you can enhance this based on your AI response format
-  // const lines = content.split('\n');
-  // let dayOffset = 0;
-   
-  // for (const line of lines) {
-  // if (line.includes('Day') || line.includes('day') || line.includes('Session') || line.includes('session')) {
-  // const sessionDate = new Date(studyStartDate);
-  // sessionDate.setDate(studyStartDate.getDate() + dayOffset);
-       
-  // const session = {
-  // id: Date.now() + sessions.length,
-  // date: sessionDate.toISOString().split('T')[0], // Format as YYYY-MM-DD
-  // title: line.trim(),
-  // duration: '60 minutes', // Default duration
-  // completed: false,
-  // topic: line.trim()
-  // };
-  // sessions.push(session);
-  // dayOffset++;
-  // }
-  // }
-  // // If no specific sessions found, create a default one starting from current date
-  // if (sessions.length === 0) {
-  // sessions.push({
-  // id: Date.now(),
-  // date: studyStartDate.toISOString().split('T')[0],
-  // title: `Study ${chapterTitle}`,
-  // duration: '60 minutes',
-  // completed: false,
-  // topic: `Review ${chapterTitle} concepts`
-  // });
-  // }
-  // console.log('Generated study sessions starting from:', studyStartDate.toLocaleDateString(), sessions);
-  // return sessions;
-  // };
-  // MARK: UPDATED - Generate study sessions starting from the provided start date (current date)
-const generateStudySessionsFromPlan = (content, startDate) => {
-  const sessions = [];
- 
-  // Use the provided start date (when user requested the study plan)
-  const studyStartDate = new Date(startDate);
- 
-  // Simple parsing - you can enhance this based on your AI response format
-  const lines = content.split('\n');
-  let dayOffset = 0; // Start from day 0 (today)
- 
-  for (const line of lines) {
-    if (line.includes('Day') || line.includes('day') || line.includes('Session') || line.includes('session')) {
-      const sessionDate = new Date(studyStartDate);
-      sessionDate.setDate(studyStartDate.getDate() + dayOffset);
-     
-      const session = {
-        id: Date.now() + sessions.length,
-        date: sessionDate.toISOString().split('T')[0], // Format as YYYY-MM-DD
-        title: line.trim(),
-        duration: '60 minutes', // Default duration
-        completed: false,
-        topic: line.trim()
-      };
-      sessions.push(session);
-      dayOffset++; // Increment for next session
-    }
-  }
-  // If no specific sessions found, create a default one starting from current date
-  if (sessions.length === 0) {
-    sessions.push({
-      id: Date.now(),
-      date: studyStartDate.toISOString().split('T')[0],
-      title: `Study ${chapterTitle}`,
-      duration: '60 minutes',
-      completed: false,
-      topic: `Review ${chapterTitle} concepts`
-    });
-  }
-  console.log('Generated study sessions starting from:', studyStartDate.toLocaleDateString(), sessions);
-  return sessions;
-};
-  // MARK: UPDATED - Enhanced notification creation with immediate dispatch
-  const createStudyPlanNotification = (studyPlan) => {
-    const notificationId = `notif_${studyPlan.id}`;
-   
-    // Check if notification already exists
-    const existingNotifications = JSON.parse(localStorage.getItem('studyNotifications') || '[]');
-    const isDuplicateNotification = existingNotifications.some(notif => notif.id === notificationId);
-   
-    if (isDuplicateNotification) {
-      console.log('Notification already exists, skipping duplicate');
-      return;
-    }
-    const notification = {
-      id: notificationId,
-      type: 'study_plan_created',
-      title: 'New Study Plan Created',
-      message: `Study plan for ${studyPlan.title} has been added to your calendar starting from ${new Date(studyPlan.createdDate).toLocaleDateString()}`,
-      date: new Date().toISOString(),
-      read: false,
-      planId: studyPlan.id
-    };
-    const updatedNotifications = [notification, ...existingNotifications];
-    localStorage.setItem('studyNotifications', JSON.stringify(updatedNotifications));
-    // Enhanced event dispatch for immediate navbar update
-    window.dispatchEvent(new CustomEvent('notificationAdded', {
-      detail: { notification }
-    }));
-   
-    // Additional event to force refresh
-    window.dispatchEvent(new CustomEvent('refreshNotifications'));
-   
-    console.log('Notification created and events dispatched:', notification);
-  };
-  // MARK: UPDATED - Enhanced AI message handler to detect study plans
-  const handleAIMessageResponse = (content, messageType) => {
-    // Check if this is a study plan response
-    if (messageType === 'study_plan' || content.toLowerCase().includes('study plan') ||
-        content.toLowerCase().includes('day') && content.toLowerCase().includes('study')) {
-     
-      // Save the study plan to calendar
-      const saved = saveStudyPlanToCalendar(content);
-      if (saved) {
-        // Add a note that it was saved to calendar
-        const startDate = new Date().toLocaleDateString();
-        // return `${content}\n\n---\n*📅 This study plan has been automatically added to your calendar starting from ${startDate}!*`;
-      }
-    }
-    return content;
-  };
-  // Show toast message using React Toastify
-  const showRewardToast = (message) => {
-    toast.success(message, {
-      position: "top-center",
-      autoClose: 4000,
-      hideProgressBar: false,
-      closeOnClick: true,
-      pauseOnHover: true,
-      draggable: true,
-      theme: "colored",
-    });
-  };
-  useEffect(() => {
-    const today = new Date().toDateString();
-    const chapterKey = getChapterKey();
-    const chapterDateKey = getChapterDateKey();
-    const videoKey = getVideoKey();
-   
-    const storedDate = sessionStorage.getItem(chapterDateKey);
-    const storedChances = sessionStorage.getItem(chapterKey);
-   
-    if (storedDate === today) {
-      setRemainingChances(parseInt(storedChances) || 3);
-    } else {
-      setRemainingChances(3);
-      sessionStorage.setItem(chapterKey, '3');
-      sessionStorage.setItem(chapterDateKey, today);
-    }
-    // Check for video reward - now specific to subtopic
-    if (sessionStorage.getItem(videoKey)) {
-      setIsVideoCompleted(true);
-      setChecklistStatus(prev => ({ ...prev, videoWatched: true }));
-      setPointsAwarded(true);
-    }
-    const savedNotes = sessionStorage.getItem(getNotesKey());
-    if (savedNotes) {
-      const parsed = JSON.parse(savedNotes);
-      setStickyNotes(parsed.length > 0 ? parsed : [{ id: Date.now(), content: '', color: '#fef3c7', timestamp: new Date().toLocaleString() }]);
-      if (parsed.length > 0) {
-        setActiveNoteId(parsed[0].id);
-      }
-    } else {
-      const initialNote = { id: Date.now(), content: '', color: '#fef3c7', timestamp: new Date().toLocaleString() };
-      setStickyNotes([initialNote]);
-      setActiveNoteId(initialNote.id);
-    }
-    // Load chat history
-    const savedHistory = sessionStorage.getItem(getHistoryKey());
-    if (savedHistory) {
-      setChatHistory(JSON.parse(savedHistory));
-    }
-  }, [classNumber, subject, chapterNumber, subtopicName]);
-  // Monitor seeking on video
-  useEffect(() => {
-    const video = videoRef.current;
-    if (video) {
-      const handleSeeked = () => setSkipped(true);
-      video.addEventListener('seeked', handleSeeked);
-      return () => video.removeEventListener('seeked', handleSeeked);
-    }
-  }, []);
-  useEffect(() => {
-    if (isVideoCompleted) {
-      setChecklistStatus(prev => ({ ...prev, videoWatched: true }));
-    }
-  }, [isVideoCompleted]);
-  useEffect(() => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-    }
-  }, [chatMessages, isLoading]);
-  // Overview generation effect
-  useEffect(() => {
-    if (activeTab === 'overview' && !overviewLoaded && !isGeneratingOverview) {
-      generateOverview();
-    }
-  }, [activeTab, overviewLoaded]);
-  // Coin animation effect
-  useEffect(() => {
-    const handleCoinAnimationEnd = (coinId) => {
-      setCoins(prev => prev.filter(coin => coin.id !== coinId));
-    };
-    coins.forEach(coin => {
-      if (coin.animationCompleted && !coin.pointsAdded) {
-        // Add points to localStorage
-        const currentPoints = parseInt(localStorage.getItem('rewardPoints') || '0');
-        const newPoints = currentPoints + coin.value;
-        localStorage.setItem('rewardPoints', newPoints.toString());
-       
-        // Dispatch event to update navbar
-        window.dispatchEvent(new CustomEvent('rewardPointsUpdated', {
-          detail: { rewardPoints: newPoints }
-        }));
-       
-        // Mark coin as processed
-        setCoins(prev => prev.map(c =>
-          c.id === coin.id ? { ...c, pointsAdded: true } : c
-        ));
-       
-        // Show toast message only once when all coins are processed
-        const remainingCoins = coins.filter(c => !c.pointsAdded).length;
-        if (remainingCoins === 1 && !toastShown) {
-          setToastShown(true);
-          if (subtopicName) {
-            showRewardToast(`🎉 Congratulations! You earned 10 reward points for completing the subtopic: ${subtopicName}`);
-          } else {
-            showRewardToast(`🎉 Congratulations! You earned 10 reward points for completing the chapter: ${chapterTitle}`);
-          }
-        }
-       
-        // Remove coin after a delay
-        setTimeout(() => {
-          handleCoinAnimationEnd(coin.id);
-        }, 300);
-      }
-    });
-  }, [coins]);
+
+  // ---------- CURRENT LESSON ----------
   const currentLesson = {
     title: chapterTitle,
     subtopic: subtopicName,
     file: `/videos/class7/maths/MicrosoftTeams-video.mp4`,
     pdf: `/pdfs/${subject}/chapter-${chapterNumber}.pdf`,
-    about: `Learn about ${subject} concepts in ${chapterTitle}${subtopicName ? ` - ${subtopicName}` : ''}. This ${subtopicName ? 'subtopic' : 'chapter'} covers important topics that will help you build a strong foundation.`
+    about: `Learn about ${subject} concepts in ${chapterTitle}${subtopicName ? ` - ${subtopicName}` : ''}.`
   };
-  const checklistItems = [
-    { id: 1, task: `Watch full video of ${currentLesson.title}${subtopicName ? ` - ${subtopicName}` : ''}`, status: checklistStatus.videoWatched ? "completed" : "in-progress" },
-    { id: 2, task: "Attempt practice quiz", status: checklistStatus.practiceAttempted ? "completed" : "pending" },
-  ];
-  const practiceQuestions = [
-    { id: 1, question: `Practice questions for ${currentLesson.title}${subtopicName ? ` - ${subtopicName}` : ''}` },
-  ];
-  const createCoinAnimation = () => {
-    const videoElement = videoRef.current;
-    if (!videoElement) return;
-    const videoRect = videoElement.getBoundingClientRect();
-   
-    // Create multiple coins for better visual effect
-    const newCoins = Array.from({ length: 5 }, (_, index) => ({
-      id: Date.now() + index,
-      startX: videoRect.left + videoRect.width / 2,
-      startY: videoRect.top + videoRect.height / 2,
-      endX: window.innerWidth - 100,
-      endY: 50,
-      value: 2,
-      delay: index * 100,
-      animationCompleted: false,
-      pointsAdded: false
-    }));
-    setCoins(prev => [...prev, ...newCoins]);
-    setToastShown(false);
-  };
-  const handleVideoEnd = () => {
-    setIsVideoCompleted(true);
-    const videoKey = getVideoKey();
-   
-    if (!sessionStorage.getItem(videoKey) && !skipped && !pointsAwarded) {
-      sessionStorage.setItem(videoKey, 'true');
-      setPointsAwarded(true);
-      createCoinAnimation();
-    }
-  };
-  const handleStartQuiz = () => {
-    if (remainingChances > 0) {
-      setShowQuiz(true);
-      setCurrentQuestionIndex(0);
-      setSelectedAnswer(null);
-      setQuizScore(0);
-      setQuizCompleted(false);
-    }
-  };
-  const handleAnswerSelect = (index) => {
-    setSelectedAnswer(index);
-  };
-  const handleNextQuestion = () => {
-    if (selectedAnswer === 0) {
-      setQuizScore(prevScore => prevScore + 1);
-    }
-    if (currentQuestionIndex < 2) {
-      setCurrentQuestionIndex(currentQuestionIndex + 1);
-      setSelectedAnswer(null);
+
+  // -------------------
+  // UPDATED: handleVoiceTriggeredCommand now accepts transcript
+  // and auto-sends using explicitMessage parameter to sendMessage.
+  // -------------------
+  const handleVoiceTriggeredCommand = async (type, transcript = '') => {
+    const topicText = subtopicName ? ` - ${subtopicName}` : '';
+    
+    // Use the full transcript for more context
+    let text = transcript.trim();
+    
+    // If transcript is specific to a command type, enhance it
+    if (!text || text.length < 3) {
+      // Fallback to default prompts if transcript is too short
+      switch(type) {
+        case "notes":
+          text = `Please provide comprehensive notes on ${currentLesson.title}${topicText} in ${subject}`;
+          break;
+        case "study_plan":
+          text = `Create a detailed study plan for ${currentLesson.title}${topicText} in ${subject}`;
+          break;
+        case "explanation":
+          text = `Explain ${currentLesson.title}${topicText} in a simple way`;
+          break;
+        case "practice":
+          text = `Give practice questions for ${currentLesson.title}${topicText}`;
+          break;
+        default:
+          text = transcript || `Explain ${currentLesson.title}${topicText} in a simple way`;
+      }
     } else {
-      setQuizCompleted(true);
-      const newChances = remainingChances - 1;
-      setRemainingChances(newChances);
-     
-      const chapterKey = getChapterKey();
-      sessionStorage.setItem(chapterKey, newChances.toString());
-     
-      const isPassed = quizScore >= 2;
-      setChecklistStatus(prev => ({
-        ...prev,
-        practiceAttempted: true,
-        quizPassed: isPassed
-      }));
+      // Enhance the transcript with context based on command type
+      switch(type) {
+        case "notes":
+          if (!text.toLowerCase().includes('note') && !text.toLowerCase().includes('notes')) {
+            text = `Please provide comprehensive notes on ${text}`;
+          }
+          break;
+        case "study_plan":
+          if (!text.toLowerCase().includes('plan') && !text.toLowerCase().includes('schedule')) {
+            text = `Create a detailed study plan for ${text}`;
+          }
+          break;
+        case "explanation":
+          if (!text.toLowerCase().includes('explain')) {
+            text = `Explain ${text} in a simple way`;
+          }
+          break;
+        case "practice":
+          if (!text.toLowerCase().includes('practice') && !text.toLowerCase().includes('question')) {
+            text = `Give practice questions for ${text}`;
+          }
+          break;
+      }
     }
+
+    // Show the text in the input field for user visibility
+    setUserInput(text);
+    
+    // Use a small timeout to ensure state updates before sending
+    setTimeout(() => {
+      sendMessage(text);
+    }, 100);
   };
-  const handleCloseQuiz = () => {
-    setShowQuiz(false);
-  };
-  const handleRetryQuiz = () => {
-    if (remainingChances > 0) {
-      setCurrentQuestionIndex(0);
-      setSelectedAnswer(null);
-      setQuizScore(0);
-      setQuizCompleted(false);
-    }
-  };
-  const sendMessage = async () => {
-    if (!userInput.trim() || isLoading) return;
+
+  // -------------------
+  // UPDATED: sendMessage accepts optional explicitMessage param
+  // to avoid race conditions and allow voice to send reliably.
+  // -------------------
+  const sendMessage = async (explicitMessage) => {
+    const messageToSend = (explicitMessage !== undefined && explicitMessage !== null)
+      ? explicitMessage.trim()
+      : userInput.trim();
+
+    if (!messageToSend || isLoading) return;
+
+    // create user message for UI using messageToSend
     const userMessage = {
       id: Date.now(),
       type: 'user',
-      content: userInput.trim(),
+      content: messageToSend,
       timestamp: new Date().toLocaleTimeString()
     };
+
+    // append to chat immediately
     setChatMessages(prev => [...prev, userMessage]);
+    // clear only if we used state userInput (but for voice we still clear UI)
     setUserInput('');
     setIsLoading(true);
     setShowQuickActions(false);
+
     try {
       const response = await fetch('http://localhost:8000/ai-assistant/chat', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           class_level: `Class ${classNumber}`,
           subject: subject,
           chapter: currentLesson.title,
-          student_question: userInput,
+          student_question: messageToSend,
           chat_history: chatMessages
         }),
       });
+
       const data = await response.json();
       if (data.success) {
         const processedContent = handleAIMessageResponse(data.response, data.type);
-       
+
         const aiMessage = {
           id: Date.now() + 1,
           type: 'assistant',
@@ -513,6 +212,7 @@ const generateStudySessionsFromPlan = (content, startDate) => {
           messageType: data.type,
           timestamp: new Date().toLocaleTimeString()
         };
+
         setChatMessages(prev => {
           const newMessages = [...prev, aiMessage];
           const historyEntry = {
@@ -543,6 +243,339 @@ const generateStudySessionsFromPlan = (content, startDate) => {
       setIsLoading(false);
     }
   };
+
+  // MARK: UPDATED - Study plan functions with current date start and enhanced notification system
+  const saveStudyPlanToCalendar = (studyPlanContent) => {
+    try {
+      const planId = `plan_${classNumber}_${subject}_${chapterNumber}_${subtopicName || 'main'}_${Date.now()}`;
+      const startDate = new Date();
+      const studyPlan = {
+        id: planId,
+        title: `${subject} - ${chapterTitle}${subtopicName ? ` - ${subtopicName}` : ''}`,
+        content: studyPlanContent,
+        subject: subject,
+        chapter: chapterTitle,
+        subtopic: subtopicName,
+        class: classNumber,
+        createdDate: startDate.toISOString(),
+        studySessions: generateStudySessionsFromPlan(studyPlanContent, startDate),
+        completed: false
+      };
+      const existingPlans = JSON.parse(localStorage.getItem('studyPlans') || '[]');
+      const isDuplicate = existingPlans.some(plan =>
+        plan.title === studyPlan.title &&
+        plan.subject === studyPlan.subject &&
+        plan.chapter === studyPlan.chapter
+      );
+      if (isDuplicate) {
+        console.log('Study plan already exists, skipping duplicate');
+        return true;
+      }
+      const updatedPlans = [...existingPlans, studyPlan];
+      localStorage.setItem('studyPlans', JSON.stringify(updatedPlans));
+      createStudyPlanNotification(studyPlan);
+      window.dispatchEvent(new CustomEvent('studyPlanAdded', { detail: { studyPlan } }));
+      window.dispatchEvent(new CustomEvent('refreshNotifications'));
+      console.log('Study plan saved with start date:', startDate.toLocaleDateString(), studyPlan);
+      return true;
+    } catch (error) {
+      console.error('Error saving study plan:', error);
+      return false;
+    }
+  };
+
+  const generateStudySessionsFromPlan = (content, startDate) => {
+    const sessions = [];
+    const studyStartDate = new Date(startDate);
+    const lines = content.split('\n');
+    let dayOffset = 0;
+    for (const line of lines) {
+      if (line.includes('Day') || line.includes('day') || line.includes('Session') || line.includes('session')) {
+        const sessionDate = new Date(studyStartDate);
+        sessionDate.setDate(studyStartDate.getDate() + dayOffset);
+        const session = {
+          id: Date.now() + sessions.length,
+          date: sessionDate.toISOString().split('T')[0],
+          title: line.trim(),
+          duration: '60 minutes',
+          completed: false,
+          topic: line.trim()
+        };
+        sessions.push(session);
+        dayOffset++;
+      }
+    }
+    if (sessions.length === 0) {
+      sessions.push({
+        id: Date.now(),
+        date: studyStartDate.toISOString().split('T')[0],
+        title: `Study ${chapterTitle}`,
+        duration: '60 minutes',
+        completed: false,
+        topic: `Review ${chapterTitle} concepts`
+      });
+    }
+    console.log('Generated study sessions starting from:', studyStartDate.toLocaleDateString(), sessions);
+    return sessions;
+  };
+
+  const createStudyPlanNotification = (studyPlan) => {
+    const notificationId = `notif_${studyPlan.id}`;
+    const existingNotifications = JSON.parse(localStorage.getItem('studyNotifications') || '[]');
+    const isDuplicateNotification = existingNotifications.some(notif => notif.id === notificationId);
+    if (isDuplicateNotification) {
+      console.log('Notification already exists, skipping duplicate');
+      return;
+    }
+    const notification = {
+      id: notificationId,
+      type: 'study_plan_created',
+      title: 'New Study Plan Created',
+      message: `Study plan for ${studyPlan.title} has been added to your calendar starting from ${new Date(studyPlan.createdDate).toLocaleDateString()}`,
+      date: new Date().toISOString(),
+      read: false,
+      planId: studyPlan.id
+    };
+    const updatedNotifications = [notification, ...existingNotifications];
+    localStorage.setItem('studyNotifications', JSON.stringify(updatedNotifications));
+    window.dispatchEvent(new CustomEvent('notificationAdded', { detail: { notification } }));
+    window.dispatchEvent(new CustomEvent('refreshNotifications'));
+    console.log('Notification created and events dispatched:', notification);
+  };
+
+  // Handles AI responses and auto-saves study plans when detected
+  const handleAIMessageResponse = (content, messageType) => {
+    if (messageType === 'study_plan' || content.toLowerCase().includes('study plan') ||
+        (content.toLowerCase().includes('day') && content.toLowerCase().includes('study'))) {
+      const saved = saveStudyPlanToCalendar(content);
+      if (saved) {
+        // Add a success message to the response
+        const startDate = new Date().toLocaleDateString();
+        return `${content}\n\n---\n*📅 This study plan has been automatically added to your calendar starting from ${startDate}!*`;
+      }
+    }
+    return content;
+  };
+
+  // Show toast message using React Toastify
+  const showRewardToast = (message) => {
+    toast.success(message, {
+      position: "top-center",
+      autoClose: 4000,
+      hideProgressBar: false,
+      closeOnClick: true,
+      pauseOnHover: true,
+      draggable: true,
+      theme: "colored",
+    });
+  };
+
+  useEffect(() => {
+    const today = new Date().toDateString();
+    const chapterKey = getChapterKey();
+    const chapterDateKey = getChapterDateKey();
+    const videoKey = getVideoKey();
+    
+    const storedDate = sessionStorage.getItem(chapterDateKey);
+    const storedChances = sessionStorage.getItem(chapterKey);
+    
+    if (storedDate === today) {
+      setRemainingChances(parseInt(storedChances) || 3);
+    } else {
+      setRemainingChances(3);
+      sessionStorage.setItem(chapterKey, '3');
+      sessionStorage.setItem(chapterDateKey, today);
+    }
+    
+    // Check for video reward - now specific to subtopic
+    if (sessionStorage.getItem(videoKey)) {
+      setIsVideoCompleted(true);
+      setChecklistStatus(prev => ({ ...prev, videoWatched: true }));
+      setPointsAwarded(true);
+    }
+    
+    const savedNotes = sessionStorage.getItem(getNotesKey());
+    if (savedNotes) {
+      const parsed = JSON.parse(savedNotes);
+      setStickyNotes(parsed.length > 0 ? parsed : [{ id: Date.now(), content: '', color: '#fef3c7', timestamp: new Date().toLocaleString() }]);
+      if (parsed.length > 0) {
+        setActiveNoteId(parsed[0].id);
+      }
+    } else {
+      const initialNote = { id: Date.now(), content: '', color: '#fef3c7', timestamp: new Date().toLocaleString() };
+      setStickyNotes([initialNote]);
+      setActiveNoteId(initialNote.id);
+    }
+    
+    // Load chat history
+    const savedHistory = sessionStorage.getItem(getHistoryKey());
+    if (savedHistory) {
+      setChatHistory(JSON.parse(savedHistory));
+    }
+  }, [classNumber, subject, chapterNumber, subtopicName]);
+
+  // Monitor seeking on video
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video) {
+      const handleSeeked = () => setSkipped(true);
+      video.addEventListener('seeked', handleSeeked);
+      return () => video.removeEventListener('seeked', handleSeeked);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isVideoCompleted) {
+      setChecklistStatus(prev => ({ ...prev, videoWatched: true }));
+    }
+  }, [isVideoCompleted]);
+
+  useEffect(() => {
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+    }
+  }, [chatMessages, isLoading]);
+
+  // Overview generation effect
+  useEffect(() => {
+    if (activeTab === 'overview' && !overviewLoaded && !isGeneratingOverview) {
+      generateOverview();
+    }
+  }, [activeTab, overviewLoaded]);
+
+  // Coin animation effect
+  useEffect(() => {
+    const handleCoinAnimationEnd = (coinId) => {
+      setCoins(prev => prev.filter(coin => coin.id !== coinId));
+    };
+    coins.forEach(coin => {
+      if (coin.animationCompleted && !coin.pointsAdded) {
+        // Add points to localStorage
+        const currentPoints = parseInt(localStorage.getItem('rewardPoints') || '0');
+        const newPoints = currentPoints + coin.value;
+        localStorage.setItem('rewardPoints', newPoints.toString());
+        
+        // Dispatch event to update navbar
+        window.dispatchEvent(new CustomEvent('rewardPointsUpdated', {
+          detail: { rewardPoints: newPoints }
+        }));
+        
+        // Mark coin as processed
+        setCoins(prev => prev.map(c =>
+          c.id === coin.id ? { ...c, pointsAdded: true } : c
+        ));
+        
+        // Show toast message only once when all coins are processed
+        const remainingCoins = coins.filter(c => !c.pointsAdded).length;
+        if (remainingCoins === 1 && !toastShown) {
+          setToastShown(true);
+          if (subtopicName) {
+            showRewardToast(`🎉 Congratulations! You earned 10 reward points for completing the subtopic: ${subtopicName}`);
+          } else {
+            showRewardToast(`🎉 Congratulations! You earned 10 reward points for completing the chapter: ${chapterTitle}`);
+          }
+        }
+        
+        // Remove coin after a delay
+        setTimeout(() => {
+          handleCoinAnimationEnd(coin.id);
+        }, 300);
+      }
+    });
+  }, [coins]);
+
+  const checklistItems = [
+    { id: 1, task: `Watch full video of ${currentLesson.title}${subtopicName ? ` - ${subtopicName}` : ''}`, status: checklistStatus.videoWatched ? "completed" : "in-progress" },
+    { id: 2, task: "Attempt practice quiz", status: checklistStatus.practiceAttempted ? "completed" : "pending" },
+  ];
+
+  const practiceQuestions = [
+    { id: 1, question: `Practice questions for ${currentLesson.title}${subtopicName ? ` - ${subtopicName}` : ''}` },
+  ];
+
+  const createCoinAnimation = () => {
+    const videoElement = videoRef.current;
+    if (!videoElement) return;
+    const videoRect = videoElement.getBoundingClientRect();
+    
+    // Create multiple coins for better visual effect
+    const newCoins = Array.from({ length: 5 }, (_, index) => ({
+      id: Date.now() + index,
+      startX: videoRect.left + videoRect.width / 2,
+      startY: videoRect.top + videoRect.height / 2,
+      endX: window.innerWidth - 100,
+      endY: 50,
+      value: 2,
+      delay: index * 100,
+      animationCompleted: false,
+      pointsAdded: false
+    }));
+    setCoins(prev => [...prev, ...newCoins]);
+    setToastShown(false);
+  };
+
+  const handleVideoEnd = () => {
+    setIsVideoCompleted(true);
+    const videoKey = getVideoKey();
+    
+    if (!sessionStorage.getItem(videoKey) && !skipped && !pointsAwarded) {
+      sessionStorage.setItem(videoKey, 'true');
+      setPointsAwarded(true);
+      createCoinAnimation();
+    }
+  };
+
+  const handleStartQuiz = () => {
+    if (remainingChances > 0) {
+      setShowQuiz(true);
+      setCurrentQuestionIndex(0);
+      setSelectedAnswer(null);
+      setQuizScore(0);
+      setQuizCompleted(false);
+    }
+  };
+
+  const handleAnswerSelect = (index) => {
+    setSelectedAnswer(index);
+  };
+
+  const handleNextQuestion = () => {
+    if (selectedAnswer === 0) {
+      setQuizScore(prevScore => prevScore + 1);
+    }
+    if (currentQuestionIndex < 2) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+      setSelectedAnswer(null);
+    } else {
+      setQuizCompleted(true);
+      const newChances = remainingChances - 1;
+      setRemainingChances(newChances);
+      
+      const chapterKey = getChapterKey();
+      sessionStorage.setItem(chapterKey, newChances.toString());
+      
+      const isPassed = quizScore >= 2;
+      setChecklistStatus(prev => ({
+        ...prev,
+        practiceAttempted: true,
+        quizPassed: isPassed
+      }));
+    }
+  };
+
+  const handleCloseQuiz = () => {
+    setShowQuiz(false);
+  };
+
+  const handleRetryQuiz = () => {
+    if (remainingChances > 0) {
+      setCurrentQuestionIndex(0);
+      setSelectedAnswer(null);
+      setQuizScore(0);
+      setQuizCompleted(false);
+    }
+  };
+
   const handleQuickAction = async (actionType) => {
     const topicText = subtopicName ? ` - ${subtopicName}` : '';
     const messages = {
@@ -555,10 +588,12 @@ const generateStudySessionsFromPlan = (content, startDate) => {
       sendMessage();
     }, 100);
   };
+
   const clearChat = () => {
     setChatMessages([]);
     setShowQuickActions(true);
   };
+
   const copyToClipboard = async (content, messageId) => {
     try {
       await navigator.clipboard.writeText(content);
@@ -568,6 +603,7 @@ const generateStudySessionsFromPlan = (content, startDate) => {
       console.error('Failed to copy:', err);
     }
   };
+
   const addNewNote = () => {
     const newNote = {
       id: Date.now(),
@@ -579,6 +615,7 @@ const generateStudySessionsFromPlan = (content, startDate) => {
     setActiveNoteId(newNote.id);
     setShowNotesList(false);
   };
+
   const deleteNote = (id) => {
     if (stickyNotes.length === 1) {
       const newNote = { id: Date.now(), content: '', color: '#fef3c7', timestamp: new Date().toLocaleString() };
@@ -594,24 +631,29 @@ const generateStudySessionsFromPlan = (content, startDate) => {
       sessionStorage.setItem(getNotesKey(), JSON.stringify(updatedNotes));
     }
   };
+
   const updateNoteContent = (id, content) => {
     setStickyNotes(prev => prev.map(note =>
       note.id === id ? { ...note, content, timestamp: new Date().toLocaleString() } : note
     ));
   };
+
   const saveNote = () => {
     sessionStorage.setItem(getNotesKey(), JSON.stringify(stickyNotes));
     setSavedMessage(true);
     setTimeout(() => setSavedMessage(false), 2000);
   };
+
   const selectNote = (id) => {
     setActiveNoteId(id);
     setShowNotesList(false);
   };
+
   const getRandomColor = () => {
     const colors = ['#fef3c7', '#fecaca', '#ddd6fe', '#bfdbfe', '#a7f3d0', '#fecdd3', '#fed7aa'];
     return colors[Math.floor(Math.random() * colors.length)];
   };
+
   const formatResponse = (content) => {
     return content.split('\n').map((line, index) => {
       if (line.startsWith('# ')) {
@@ -627,6 +669,7 @@ const generateStudySessionsFromPlan = (content, startDate) => {
       }
     });
   };
+
   const generateOverview = async () => {
     setIsGeneratingOverview(true);
     try {
@@ -643,7 +686,7 @@ const generateStudySessionsFromPlan = (content, startDate) => {
         }),
       });
       const data = await response.json();
-     
+      
       if (data.success) {
         setOverviewContent(data.overview);
         setOverviewLoaded(true);
@@ -697,6 +740,7 @@ Study this chapter carefully to master the concepts!
       setIsGeneratingOverview(false);
     }
   };
+
   const formatOverview = (content) => {
     return content.split('\n').map((line, index) => {
       if (line.startsWith('📖') || line.startsWith('🎯') || line.startsWith('🔍') ||
@@ -739,6 +783,7 @@ Study this chapter carefully to master the concepts!
       }
     });
   };
+
   const demoQuestions = [
     {
       question: `What is the main topic covered in ${currentLesson.title}${subtopicName ? ` - ${subtopicName}` : ''}?`,
@@ -756,7 +801,9 @@ Study this chapter carefully to master the concepts!
       correctAnswer: 3
     }
   ];
+
   const activeNote = stickyNotes.find(note => note.id === activeNoteId);
+
   return (
     <>
       <ToastContainer
@@ -966,6 +1013,10 @@ Study this chapter carefully to master the concepts!
             )}
             {activeTab === 'ai-assistant' && (
               <div className="ai-assistant-container">
+                <VoiceAICommands
+                  onVoiceCommand={(cmdType, transcript) => handleVoiceTriggeredCommand(cmdType, transcript)}
+                />
+
                 {showHistory && (
                   <div className="history-modal">
                     <div className="history-header">
@@ -1108,31 +1159,55 @@ Study this chapter carefully to master the concepts!
                     </button>
                   </div>
                 )}
-                <div className="input-container">
-                  <textarea
-                    value={userInput}
-                    onChange={(e) => setUserInput(e.target.value)}
-                    onKeyPress={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        sendMessage();
-                      }
-                    }}
-                    placeholder="Ask about study plans, notes..."
-                    className="input-textarea"
-                    rows={1}
-                  />
-                  <button
-                    onClick={sendMessage}
-                    disabled={isLoading || !userInput.trim()}
-                    className={`send-button ${userInput.trim() && !isLoading ? 'enabled' : 'disabled'}`}
-                  >
-                    <Send size={16} />
-                    Send
-                  </button>
-                </div>
-              </div>
-            )}
+                 <div className="input-container" style={{ position: 'relative' }}>
+      <textarea
+        value={userInput}
+        onChange={(e) => setUserInput(e.target.value)}
+        onKeyPress={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+          }
+        }}
+        placeholder="Ask about study plans, notes..."
+        className="input-textarea"
+        rows={1}
+        style={{ paddingRight: '80px' }} // Add padding for buttons
+      />
+      <VoiceAICommands
+        onVoiceCommand={(type, transcript) => {
+          // Set the input value with transcript
+          setUserInput(transcript);
+          // Optionally auto-send after voice input
+          setTimeout(() => {
+            sendMessage(transcript);
+          }, 500);
+        }}
+        onTranscript={(transcript) => {
+          // Just update the input without sending
+          setUserInput(transcript);
+        }}
+        position="absolute"
+        size="small"
+      />
+      <button
+        onClick={() => sendMessage()}
+        disabled={isLoading || !userInput.trim()}
+        className={`send-button ${userInput.trim() && !isLoading ? 'enabled' : 'disabled'}`}
+        style={{
+          position: 'absolute',
+          right: '40px', 
+          top: '50%',
+          transform: 'translateY(-50%)',
+          zIndex: 10,
+        }}
+      >
+        <Send size={16} />
+        
+      </button>
+    </div>
+  </div>
+)}
             {activeTab === 'notes' && (
               <div className="notes-container" style={{ backgroundColor: activeNote?.color || '#fef3c7' }}>
                 {savedMessage && (
@@ -1287,5 +1362,5 @@ Study this chapter carefully to master the concepts!
     </>
   );
 };
-export default LessonPage;
 
+export default LessonPage;

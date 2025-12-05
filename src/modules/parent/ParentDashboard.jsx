@@ -1,5 +1,3 @@
-
-
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +9,9 @@ import MockTestReports from './MockTestReports';
 import StudyPlanner from './StudyPlanner';
 import ContactUs from './ContactUs';
 import { Typewriter } from 'react-simple-typewriter';
+import VoiceControlParent from "./VoiceControlParent";
+
+
 import {
   FiLogOut,        
   FiMenu,
@@ -54,6 +55,28 @@ const ParentDashboard = () => {
   const mainContentRef = useRef(null);
   const navigate = useNavigate();
   const [showProfile, setShowProfile] = useState(false);
+  // OPEN LANGUAGE DROPDOWN
+const openLanguageMenu = () => {
+  const element = document.getElementById("parent-language-dropdown");
+  if (element) {
+    element.click();   // simulate click
+  }
+};
+
+// OPEN PARENT NOTIFICATION POPUP
+const openNotificationsMenu = () => {
+  const element = document.getElementById("parent-notification-toggle");
+  if (element) {
+    element.click();   // simulate click
+  }
+};
+
+// OPEN PARENT PROFILE (NOT CHILD)
+const openParentProfile = () => {
+  setShowProfile(true);  // open parent modal
+};
+
+
  
   const { t, i18n } = useTranslation();
 
@@ -418,6 +441,7 @@ const ParentDashboard = () => {
                 </div>
               </div>
             </div>
+             
           </div>
         );
     }
@@ -425,6 +449,7 @@ const ParentDashboard = () => {
 
   return (
     <div className="parent-dashboard">
+
       {/* Mobile Menu Overlay */}
       {mobileMenuOpen && (
         <div
@@ -501,26 +526,43 @@ const ParentDashboard = () => {
           </div>
          
           <div className="header-right">
-            {!isMobile && (
-              <div className="time-display">
-                <div className="current-time">{formatTime(currentTime)}</div>
-                <div className="current-date">{currentTime.toLocaleDateString(i18n.language, { weekday: 'long', month: 'short', day: 'numeric' })}</div>
-              </div>
-            )}
+  {/* In the header-right section, update the header-mic-slot */}
+<div className="header-mic-slot">
+  <VoiceControlParent
+    setSelectedSection={setSelectedSection}
+    parentName={parentName}
+    notifications={notifications}
+    onLogout={handleLogout}
+    changeLanguage={changeLanguage}
+    openLanguageMenu={openLanguageMenu}
+    openNotificationsMenu={openNotificationsMenu}
+    openParentProfile={openParentProfile}
+  />
+</div>
+
+  {!isMobile && (
+    <div className="time-display">
+      <div className="current-time">{formatTime(currentTime)}</div>
+      <div className="current-date">{currentTime.toLocaleDateString(i18n.language, { weekday: 'long', month: 'short', day: 'numeric' })}</div>
+    </div>
+  )}
+
 
             <div className="header-actions">
               {/* Language Selector */}
               <div className="language-container">
                 <button
-                  className="action-btn"
-                  onClick={() => {
-                    setShowLanguageDropdown(!showLanguageDropdown);
-                    setShowNotifications(false);
-                  }}
-                  title="Language"
-                >
-                  <i className="bi bi-globe2"></i>
-                </button>
+  id="parent-language-dropdown"
+  className="action-btn"
+  onClick={() => {
+    setShowLanguageDropdown(!showLanguageDropdown);
+    setShowNotifications(false);
+  }}
+  title="Language"
+>
+  <i className="bi bi-globe2"></i>
+</button>
+
 
                 {showLanguageDropdown && (
                   <div className="language-dropdown">
@@ -552,14 +594,16 @@ const ParentDashboard = () => {
               {/* Notifications */}
               <div className="notification-container">
                 <button
-                  className="action-btn"
-                  onClick={() => {
-                    setShowNotifications(!showNotifications);
-                    setShowLanguageDropdown(false);
-                  }}
-                  title="Notifications"
-                >
-                  <i className="bi bi-bell"></i>
+  id="parent-notification-toggle"
+  className="action-btn"
+  onClick={() => {
+    setShowNotifications(!showNotifications);
+    setShowLanguageDropdown(false);
+  }}
+  title="Notifications"
+>
+  <i className="bi bi-bell"></i>
+
                   {unreadNotificationsCount > 0 && (
                     <span className="notification-badge">{unreadNotificationsCount}</span>
                   )}
@@ -781,7 +825,21 @@ const ParentDashboard = () => {
         </main>
       </div>
 
-      <style jsx>{`
+      <style>{`
+/* Add to your existing styles */
+.header-mic-slot {
+  display: flex;
+  align-items: center;
+  margin-right: 10px;
+}
+
+.header-mic-slot .parent-voice-control-container {
+  position: static !important;
+  transform: none !important;
+  top: auto;
+  left: auto;
+}
+    
         .parent-dashboard {
           display: flex;
           min-height: 100vh;
@@ -1944,6 +2002,8 @@ const ParentDashboard = () => {
           color: #1e293b;
         }
       `}</style>
+     
+
     </div>
   );
 };
