@@ -1737,7 +1737,7 @@ const QuickActionButton = ({ type, label, icon: Icon, onClick }) => (
           backgroundColor: 'white',
           borderRight: '1px solid #e5e7eb',
          }}>
-          {isMobile && (
+          {/* {isMobile && (
             <button
               onClick={() => setSidebarOpen(false)}
               style={{
@@ -1753,7 +1753,7 @@ const QuickActionButton = ({ type, label, icon: Icon, onClick }) => (
             >
               <X size={20} /> Close
             </button>
-          )}
+          )} */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {subjects.map((subject, index) => {
               const IconComponent = subject.icon;
@@ -1821,7 +1821,7 @@ const QuickActionButton = ({ type, label, icon: Icon, onClick }) => (
           />
         )}
         <div style={{ flex: 1, padding: isMobile ? '16px' : '32px' }}>
-          {isMobile && !sidebarOpen && (
+          {/* {isMobile && !sidebarOpen && (
             <button
               onClick={() => setSidebarOpen(true)}
               style={{
@@ -1837,7 +1837,7 @@ const QuickActionButton = ({ type, label, icon: Icon, onClick }) => (
             >
               <Menu size={20} /> Menu
             </button>
-          )}
+          )} */}
          
           {renderTodaysAgenda()}
           <div style={{ marginBottom: '32px' }}>
