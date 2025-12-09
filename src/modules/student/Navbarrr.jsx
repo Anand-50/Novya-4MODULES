@@ -3136,6 +3136,7 @@ const [activeTab, setActiveTab] = useState('dashboard');
         </div>
        
 
+        
         <div className="navbar-right">
           <NavVoiceControl
             openLanguage={() => setLangDropdownOpen(true)}
@@ -3150,17 +3151,13 @@ const [activeTab, setActiveTab] = useState('dashboard');
             SaveSchedule={() => handleSaveSchedule()}
             deleteSchedule={(date) => deleteSchedule(date)}
             CancelSchedule={() => handleCancelEdit()}
-            openRewardPoint={() => setShowRewardPointHistory(true)}
-            loadRewardsHistory={() => {}}
-            clearAllRewardsHistory={() => {}}
-            historyTab={() => setActiveTab("history")}
-            earnTab={() => setActiveTab("earn")}
-            useTab={() => setActiveTab("use")}
             openStreak={() => setStreakDropdownOpen(true)}
             setActiveTab={setActiveTab}
             onNavigate={(path) => navigate(path)}
           />
-
+ 
+ 
+ 
 
          
           {!isMobile && (
@@ -3778,7 +3775,7 @@ const [activeTab, setActiveTab] = useState('dashboard');
          
           <RewardPoints isMobile={isMobile} />
          
-          <div
+         <div
             className="streak-wrapper"
             style={{
               position: 'relative',
@@ -3786,7 +3783,7 @@ const [activeTab, setActiveTab] = useState('dashboard');
               alignItems: 'center',
               margin: '0 8px'
             }}
-          >
+           >
             <button
               className="nav-icon-btn streak-button"
               style={{
@@ -3854,14 +3851,14 @@ const [activeTab, setActiveTab] = useState('dashboard');
                         {streak}
                       </div>
                     <div>
-  <div style={{ fontSize: '16px', fontWeight: '700', color: '#7c2d12' }}>
-    {t('day_streak', { count: streak })}
-  </div>
-  <div style={{ fontSize: '14px', color: '#d97706', fontWeight: '600' }}>
-    {t(streakTitle)}
-  </div>
-</div>
+                    <div style={{ fontSize: '16px', fontWeight: '700', color: '#7c2d12' }}>
+                      {t('day_streak', { count: streak })}
                     </div>
+                    <div style={{ fontSize: '14px', color: '#d97706', fontWeight: '600' }}>
+                      {t(streakTitle)}
+                    </div>
+                  </div>
+                                      </div>
                     {streakTitle && (
                       <div style={{
                         background: 'rgba(255, 255, 255, 0.7)',

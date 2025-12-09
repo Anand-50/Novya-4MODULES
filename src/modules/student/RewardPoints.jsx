@@ -1,6 +1,3 @@
-
-
-
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaCoins, FaTimes, FaHistory, FaTrash, FaClock, FaQuestionCircle, FaGift, FaList } from 'react-icons/fa';
@@ -14,8 +11,101 @@ const RewardPoints = ({ isMobile = false }) => {
   const [rewardsHistoryOpen, setRewardsHistoryOpen] = useState(false);
   const [rewardsHistory, setRewardsHistory] = useState([]);
   const [activeTab, setActiveTab] = useState('history'); // 'history', 'earn', 'use'
+  const [voiceCommands, setVoiceCommands] = useState([]);
 
   const { t } = useTranslation();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  // Voice command to open rewards section
+  useEffect(() => {
+    const RewardsPointsHistory = {
+      command: ['reward points', 'rewards', 'my coins', 'show rewards', 'open rewards','river points'],
+      callback: () => {
+        console.log('Voice command detected: Opening rewards section');
+        loadRewardsHistory();
+        setRewardsHistoryOpen(true);
+        setActiveTab('history');
+        
+        // Provide voice feedback
+        if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+          const utterance = new SpeechSynthesisUtterance(`Opening Rewards History. You have ${currentRewardPoints} coins.`);
+          utterance.rate = 1.0;
+          utterance.pitch = 1.0;
+          window.speechSynthesis.speak(utterance);
+        }
+      },
+      description: 'Opens the rewards points section'
+    };
+
+    // Add command to voice control
+    const addVoiceCommand = () => {
+      if (window.voiceCommands) {
+        window.voiceCommands.push(RewardsPointsHistory);
+      } else {
+        window.voiceCommands = [RewardsPointsHistory];
+      }
+      
+      // Also register with NavVoiceControl if available
+      if (window.registerVoiceCommand) {
+        window.registerVoiceCommand(RewardsPointsHistory);
+      }
+    };
+
+    addVoiceCommand();
+    
+    // Cleanup function
+    return () => {
+      if (window.voiceCommands) {
+        window.voiceCommands = window.voiceCommands.filter(
+          cmd => cmd.callback !== RewardsPointsHistory.callback
+        );
+      }
+    };
+  }, [currentRewardPoints]);
+
+  // Listen for voice trigger events
+  useEffect(() => {
+    const handleVoiceTrigger = (event) => {
+      if (event.detail && event.detail.command === 'open rewards') {
+        loadRewardsHistory();
+        setRewardsHistoryOpen(true);
+        setActiveTab('history');
+      }
+    };
+
+    window.addEventListener('voiceCommandTriggered', handleVoiceTrigger);
+    
+    return () => {
+      window.removeEventListener('voiceCommandTriggered', handleVoiceTrigger);
+    };
+  }, []);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
   // Load rewards history
   const loadRewardsHistory = () => {
@@ -256,6 +346,7 @@ const RewardPoints = ({ isMobile = false }) => {
       </button>
     </div>
   );
+
 
   // Content components for each tab
   const HistoryContent = () => (
@@ -908,6 +999,8 @@ const RewardPoints = ({ isMobile = false }) => {
           ))}
         </div>
       )}
+
+   
 
       {/* Reward Points Display */}
       <div style={{ position: 'relative' }}>

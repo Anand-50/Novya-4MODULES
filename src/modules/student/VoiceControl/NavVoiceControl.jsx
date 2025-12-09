@@ -1,578 +1,12 @@
-// import React, { useState, useEffect, useRef } from 'react';
-// import { useNavigate, useLocation } from 'react-router-dom';
-// import { FaMicrophone, FaMicrophoneSlash, FaRobot } from 'react-icons/fa';
-// import { useTranslation } from 'react-i18next';
-// import './NavVoiceControl.css';
-
-// const NavVoiceControl = ({
-//   openLanguage,
-//   openNotifications,
-//   markAllRead,
-//   clearAllNotifications,
-//   deleteNotification,
-//   openCalendar,
-//   AddSchedule,
-//   EditSchedule,
-//   openScheduleInput,
-//   SaveSchedule,
-//   deleteSchedule,
-//   CancelSchedule,
-//   openRewardPoint,
-//   loadRewardsHistory,
-//   clearAllRewardsHistory,
-//   historyTab,
-//   earnTab,
-//   useTab,
-//   openStreak,
-//   setActiveTab,
-//   onNavigate,
-// }) => {
-//   const [listening, setListening] = useState(false);
-//   const [transcript, setTranscript] = useState('');
-//   const [isSupported, setIsSupported] = useState(true);
-//   const [showWakeWord, setShowWakeWord] = useState(false);
-//   const [isActive, setIsActive] = useState(false);
-//   const [commandHistory, setCommandHistory] = useState([]);
-//   const [languageDropdownOpen, setLanguageDropdownOpen] = useState(false);
-//   const [avatarDropdownOpen, setAvatarDropdownOpen] = useState(false);
-  
-//   const navigate = useNavigate();
-//   const location = useLocation();
-//   const { t, i18n } = useTranslation();
-//   const recognitionRef = useRef(null);
-  
-//   const languages = [
-//     { code: 'en', label: 'English' },
-//     { code: 'te', label: 'తెలుగు' },
-//     { code: 'hi', label: 'हिन्दी' },
-//     { code: 'kn', label: 'ಕನ್ನಡ' },
-//     { code: 'ta', label: 'தமிழ்' },
-//     { code: 'ml', label: 'മലയാളം' },
-//   ];
-
-//   useEffect(() => {
-//     // Check if browser supports Speech Recognition
-//     if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-//       setIsSupported(false);
-//       return;
-//     }
-
-//     // Initialize speech recognition for wake word detection
-//     initializeWakeWordDetection();
-
-//     // Load command history
-//     const savedHistory = localStorage.getItem('voiceCommandHistory');
-//     if (savedHistory) {
-//       setCommandHistory(JSON.parse(savedHistory));
-//     }
-//   }, []);
-
-//   const initializeWakeWordDetection = () => {
-//     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-//     const recognition = new SpeechRecognition();
-   
-//     recognition.continuous = true;
-//     recognition.interimResults = true;
-//     recognition.lang = 'en-US';
-
-//     recognition.onresult = (event) => {
-//       let finalTranscript = '';
-//       let interimTranscript = '';
-
-//       for (let i = event.resultIndex; i < event.results.length; i++) {
-//         const transcript = event.results[i][0].transcript;
-//         if (event.results[i].isFinal) {
-//           finalTranscript += transcript;
-//         } else {
-//           interimTranscript += transcript;
-//         }
-//       }
-
-//       const combinedTranscript = (finalTranscript + interimTranscript).toLowerCase();
-     
-//       // Check for wake word
-//       if (combinedTranscript.includes('hey nov') || 
-//           combinedTranscript.includes('hello nov') || 
-//           combinedTranscript.includes('hi nov') ||
-//           combinedTranscript.includes('okay nov') ||
-//           combinedTranscript.includes('novya')) {
-//         setShowWakeWord(true);
-//         setIsActive(true);
-//         setTimeout(() => {
-//           startCommandListening();
-//           setShowWakeWord(false);
-//         }, 1000);
-//       }
-//     };
-
-//     recognition.onerror = (event) => {
-//       console.error('Wake word detection error:', event.error);
-//     };
-
-//     recognition.start();
-//     recognitionRef.current = recognition;
-//   };
-
-//   const startCommandListening = () => {
-//     if (!isSupported) return;
-
-//     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-//     const recognition = new SpeechRecognition();
-   
-//     recognition.continuous = false;
-//     recognition.interimResults = false;
-//     recognition.lang = 'en-US';
-
-//     recognition.start();
-//     setListening(true);
-//     setTranscript('');
-//     setIsActive(true);
-
-//     recognition.onresult = (event) => {
-//       const text = event.results[0][0].transcript;
-//       setTranscript(text);
-//       processVoiceCommand(text);
-//       setListening(false);
-//       setIsActive(false);
-      
-//       // Add to command history
-//       const newCommand = {
-//         text,
-//         timestamp: new Date().toISOString(),
-//         success: true
-//       };
-//       const updatedHistory = [newCommand, ...commandHistory.slice(0, 9)];
-//       setCommandHistory(updatedHistory);
-//       localStorage.setItem('voiceCommandHistory', JSON.stringify(updatedHistory));
-//     };
-
-//     recognition.onerror = (event) => {
-//       console.error('Speech recognition error:', event.error);
-//       setListening(false);
-//       setIsActive(false);
-      
-//       // Add failed command to history
-//       const newCommand = {
-//         text: 'Recognition failed',
-//         timestamp: new Date().toISOString(),
-//         success: false
-//       };
-//       const updatedHistory = [newCommand, ...commandHistory.slice(0, 9)];
-//       setCommandHistory(updatedHistory);
-//       localStorage.setItem('voiceCommandHistory', JSON.stringify(updatedHistory));
-//     };
-
-//     recognition.onend = () => {
-//       setListening(false);
-//       setIsActive(false);
-//     };
-//   };
-
-//   const startManualListening = () => {
-//     startCommandListening();
-//   };
-
-//   const handleLanguageChange = (code) => {
-//     i18n.changeLanguage(code);
-//     setLanguageDropdownOpen(false);
-//     speak(`${languages.find(lang => lang.code === code)?.label || 'Language'} selected`);
-//   };
-
-//   const handleLogout = () => {
-//     speak('Logging out...');
-//     // Add your logout logic here
-//     navigate('/');
-//   };
-
-//   const processVoiceCommand = (command) => {
-//     const lowerCommand = command.toLowerCase().trim();
-    
-//     console.log('Processing voice command:', lowerCommand);
-    
-//     // Language change commands
-//     if (lowerCommand.includes('language') || lowerCommand.includes('change language') || lowerCommand.includes('switch language')) {
-//       const langMatch = lowerCommand.match(/\b(english|hindi|tamil|telugu|malayalam|kannada)\b/i);
-      
-//       if (langMatch) {
-//         const langCodeMap = {
-//           english: "en",
-//           hindi: "hi",
-//           tamil: "ta",
-//           telugu: "te",
-//           malayalam: "ml",
-//           kannada: "kn",
-//         };
-//         const selectedLang = langMatch[0].toLowerCase();
-//         const langCode = langCodeMap[selectedLang];
-//         if (langCode) {
-//           speak(`${selectedLang} selected`);
-//           i18n.changeLanguage(langCode);
-//           setLanguageDropdownOpen(true);
-//         }
-//         return;
-//       }
-      
-//       speak("Opening language selector");
-//       setLanguageDropdownOpen(true);
-//       return;
-//     }
-    
-//     // Close dropdown commands
-//     if (lowerCommand.includes('close') || lowerCommand.includes('hide') || lowerCommand.includes('go back')) {
-//       if (languageDropdownOpen) {
-//         setLanguageDropdownOpen(false);
-//         speak('Language selector closed');
-//         return;
-//       }
-//       if (avatarDropdownOpen) {
-//         setAvatarDropdownOpen(false);
-//         speak('Profile menu closed');
-//         return;
-//       }
-//     }
-    
-//     // Profile/Avatar commands
-//     if (lowerCommand.includes('profile') || lowerCommand.includes('avatar') || lowerCommand.includes('my profile') || lowerCommand.includes('account')) {
-//       if (lowerCommand.includes('open') || lowerCommand.includes('show')) {
-//         speak('Opening your profile menu');
-//         setAvatarDropdownOpen(true);
-//         return;
-//       }
-      
-//       if (lowerCommand.includes('view') || lowerCommand.includes('go to')) {
-//         speak('Opening your profile page');
-//         onNavigate?.('/user-details');
-//         setAvatarDropdownOpen(false);
-//         return;
-//       }
-      
-//       speak('Opening profile menu');
-//       setAvatarDropdownOpen(true);
-//       return;
-//     }
-    
-//     // Logout command
-//     if (lowerCommand.includes('logout') || lowerCommand.includes('sign out') || lowerCommand.includes('log out')) {
-//       speak('Logging you out');
-//       handleLogout();
-//       return;
-//     }
-    
-//     // Notification commands
-//     if (lowerCommand.includes('notification') || lowerCommand.includes('notifications') || lowerCommand.includes('alerts')) {
-//       if (lowerCommand.includes('mark all read') || lowerCommand.includes('read all')) {
-//         speak('Marking all notifications as read');
-//         markAllRead?.();
-//         return;
-//       }
-      
-//       if (lowerCommand.includes('clear all') || lowerCommand.includes('delete all')) {
-//         speak('Clearing all notifications');
-//         clearAllNotifications?.();
-//         return;
-//       }
-      
-//       speak('Opening notifications');
-//       openNotifications?.();
-//       return;
-//     }
-    
-//     // Calendar commands
-//     if (lowerCommand.includes('calendar') || lowerCommand.includes('schedule') || lowerCommand.includes('my schedule')) {
-//       if (lowerCommand.includes('add') || lowerCommand.includes('create') || lowerCommand.includes('new')) {
-//         speak('Adding new schedule. Please select a date.');
-//         AddSchedule?.(new Date());
-//         openCalendar?.();
-//         return;
-//       }
-      
-//       if (lowerCommand.includes('edit') || lowerCommand.includes('modify') || lowerCommand.includes('update')) {
-//         speak('Opening schedule editor');
-//         EditSchedule?.(new Date());
-//         openCalendar?.();
-//         return;
-//       }
-      
-//       if (lowerCommand.includes('delete') || lowerCommand.includes('remove')) {
-//         speak('Deleting schedule');
-//         deleteSchedule?.(new Date());
-//         return;
-//       }
-      
-//       speak('Opening your study calendar');
-//       openCalendar?.();
-//       return;
-//     }
-    
-//     // Schedule management commands
-//     if (lowerCommand.includes('save schedule') || lowerCommand.includes('save changes')) {
-//       speak('Saving your schedule');
-//       SaveSchedule?.();
-//       return;
-//     }
-    
-//     if (lowerCommand.includes('cancel schedule') || lowerCommand.includes('cancel editing')) {
-//       speak('Cancelling schedule changes');
-//       CancelSchedule?.();
-//       return;
-//     }
-    
-//     // Reward points commands
-//     if (lowerCommand.includes('reward') || lowerCommand.includes('point') || lowerCommand.includes('score') || lowerCommand.includes('coins')) {
-//       if (lowerCommand.includes('history') || lowerCommand.includes('show') || lowerCommand.includes('check')) {
-//         speak('Opening your reward points history');
-//         openRewardPoint?.();
-//         historyTab?.();
-//         return;
-//       }
-      
-//       if (lowerCommand.includes('how to') || lowerCommand.includes('earn') || lowerCommand.includes('info')) {
-//         speak('Showing ways to earn reward points');
-//         openRewardPoint?.();
-//         earnTab?.();
-//         return;
-//       }
-      
-//       if (lowerCommand.includes('use') || lowerCommand.includes('spend')) {
-//         speak('Showing how to use reward points');
-//         openRewardPoint?.();
-//         // useTab?.();
-//         return;
-//       }
-      
-//       speak('Opening reward points');
-//       openRewardPoint?.();
-//       return;
-//     }
-    
-//     // Streak commands
-//     if (lowerCommand.includes('streak') || lowerCommand.includes('my streak') || lowerCommand.includes('streak progress') || lowerCommand.includes('fire')) {
-//       speak('Showing your learning streak');
-//       openStreak?.();
-//       return;
-//     }
-    
-//     // Enhanced navigation commands
-//     const navigationCommands = {
-//       'mocktest': '/mock-test',
-//       'mock test': '/mock-test',
-//       'classroom': '/learn',
-//       'learn': '/learn',
-//       'quick practice': '/quick-practice',
-//       'quickpractice': '/quick-practice',
-//       'career': '/career',
-//       'study room': '/study-room',
-//       'studyroom': '/study-room',
-//       'home': '/student/dashboard',
-//       'dashboard': '/student/dashboard',
-//       'practice': '/practice',
-//       'typing master': '/typing-master',
-//       'typing': '/typing-master',
-//       'leaderboard': '/leadership',
-//       'leadership': '/leadership',
-//       'daily summary': '/daily-summary',
-//       'quiz badges': '/quizbadges',
-//       'badges': '/quizbadges',
-//       'profile page': '/user-details',
-//       'my profile': '/user-details',
-//       'spin wheel': '/spin-wheel',
-//       'wheel': '/spin-wheel',
-//       'voice control': location.pathname,
-//       'voice commands': location.pathname
-//     };
-
-//     // Check for navigation commands
-//     for (const [key, path] of Object.entries(navigationCommands)) {
-//       if (lowerCommand.includes(key)) {
-//         const action = key === 'home' ? 'dashboard' : key;
-//         speak(`Opening ${action}`);
-//         if (onNavigate) {
-//           onNavigate(path);
-//         } else {
-//           navigate(path);
-//         }
-//         // Close any open dropdowns
-//         setLanguageDropdownOpen(false);
-//         setAvatarDropdownOpen(false);
-//         return;
-//       }
-//     }
-
-//     // Special action commands
-//     if (lowerCommand.includes('start mocktest') || lowerCommand.includes('begin mocktest')) {
-//       const chapterMatch = lowerCommand.match(/chapter\s+(\d+)/i) ||
-//                           lowerCommand.match(/chapter\s+([a-z\s]+)/i);
-//       if (chapterMatch) {
-//         const chapter = chapterMatch[1];
-//         speak(`Starting mock test for chapter ${chapter}. Please select your subject.`);
-//         navigate('/mock-test');
-//       } else {
-//         speak('Opening mock test page. You can select your subject and chapter.');
-//         navigate('/mock-test');
-//       }
-//       // Close any open dropdowns
-//       setLanguageDropdownOpen(false);
-//       setAvatarDropdownOpen(false);
-//       return;
-//     }
-    
-//     if (lowerCommand.includes('start quick practice') || lowerCommand.includes('begin practice')) {
-//       speak('Starting quick practice session. Get ready to answer questions!');
-//       navigate('/quick-practice');
-//       // Close any open dropdowns
-//       setLanguageDropdownOpen(false);
-//       setAvatarDropdownOpen(false);
-//       return;
-//     }
-    
-//     // Help commands
-//     if (lowerCommand.includes('what can you do') || lowerCommand.includes('your commands') || lowerCommand.includes('help')) {
-//       const helpMessage = `I can help you: 
-//                           Navigate to different pages like Mock Tests, Classroom, Quick Practice, etc.
-//                           Change language (say "change language to hindi")
-//                           Open notifications (say "show notifications")
-//                           Manage your calendar and schedules
-//                           Check reward points and streak
-//                           Open your profile menu
-//                           And much more!
-//                           Try saying "open language selector" or "show my profile"`;
-//       speak(helpMessage);
-//       return;
-//     }
-    
-//     // Utility commands
-//     if (lowerCommand.includes('thank you') || lowerCommand.includes('thanks')) {
-//       speak('You are welcome! Happy learning with Novya.');
-//       return;
-//     }
-    
-//     if (lowerCommand.includes('stop') || lowerCommand.includes('cancel')) {
-//       speak('Command cancelled.');
-//       return;
-//     }
-    
-//     if (lowerCommand.includes('clear history') || lowerCommand.includes('reset history')) {
-//       setCommandHistory([]);
-//       localStorage.removeItem('voiceCommandHistory');
-//       speak('Voice command history cleared.');
-//       return;
-//     }
-    
-//     // Fallback response
-//     speak(`I heard: "${command}". Try saying "what can you do" to see available commands.`);
-//   };
-
-//   const speak = (text) => {
-//     if ('speechSynthesis' in window) {
-//       // Cancel any ongoing speech
-//       window.speechSynthesis.cancel();
-     
-//       const utterance = new SpeechSynthesisUtterance(text);
-//       utterance.rate = 0.9;
-//       utterance.pitch = 1;
-//       utterance.volume = 0.8;
-      
-//       utterance.onstart = () => {
-//         console.log('Speaking:', text);
-//       };
-      
-//       utterance.onerror = (event) => {
-//         console.error('Speech synthesis error:', event);
-//       };
-      
-//       window.speechSynthesis.speak(utterance);
-//     } else {
-//       console.log('Text to speak:', text);
-//     }
-//   };
-
-//   if (!isSupported) {
-//     return null;
-//   }
-
-//   return (
-//     <div className="voice-control-container" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-//       {/* Wake Word Indicator */}
-//       {showWakeWord && (
-//         <div className="wake-word-indicator">
-//           <FaRobot size={16} />
-//           <span>Hey Nov! Listening...</span>
-//         </div>
-//       )}
-
-
-//  <button
-//   onClick={startManualListening}
-//   className="mic-btn"
-//   title="Voice Assistant"
-//   style={{
-//     width: "40px",
-//     height: "40px",
-//     borderRadius: "20px",
-//     border: "1px solid #d7d8daff",
-//     background: listening ? "#ffdde1" : "#ffffff",
-//     display: "flex",
-//     alignItems: "center",
-//     justifyContent: "center",
-//     cursor: "pointer",
-//     transition: "all 0.3s ease",
-//   }}
-// >
-//   <i
-//     className={`bi ${listening ? "bi-mic-fill" : "bi-mic"}`}
-//     style={{
-//       fontSize: "1.3rem",
-//       color: listening ? "#f96e6eff" : "#0b0b0bff",
-//     }}
-//   ></i>
-// </button>
-
-     
-//       {listening && (
-//         <div className="voice-listening-indicator">
-//           <div className="pulse-ring"></div>
-//           <span>Listening... </span>
-//         </div>
-//       )}
-     
-//       {/* Voice Command Tips */}
-//       <div className="voice-tips" style={{ marginLeft: '8px' }}>
-//         <div className="tip-item" style={{
-//           background: '#f3f4f6',
-//           padding: '4px 8px',
-//           borderRadius: '12px',
-//           fontSize: '12px',
-//           color: '#6b7280'
-//         }}>
-//           Try: "Hey Nov... Open Home"
-//         </div>
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default NavVoiceControl;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+ 
+// // this is main code
+ 
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { FaMicrophone, FaMicrophoneSlash, FaRobot } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import './NavVoiceControl.css';
-
+ 
 const NavVoiceControl = ({
   openLanguage,
   openNotifications,
@@ -587,11 +21,6 @@ const NavVoiceControl = ({
   deleteSchedule,
   CancelSchedule,
   openRewardPoint,
-  loadRewardsHistory,
-  clearAllRewardsHistory,
-  openhistoryTab,
-  openearnTab,
-  openuseTab,
   openStreak,
   setActiveTab,
   onNavigate,
@@ -604,13 +33,13 @@ const NavVoiceControl = ({
   const [commandHistory, setCommandHistory] = useState([]);
   const [languageDropdownOpen, setLanguageDropdownOpen] = useState(false);
   const [avatarDropdownOpen, setAvatarDropdownOpen] = useState(false);
-  
-
+  const [currentRewardPoints, setCurrentRewardPoints] = useState(0);
+ 
   const navigate = useNavigate();
   const location = useLocation();
   const { t, i18n } = useTranslation();
   const recognitionRef = useRef(null);
-
+ 
   const languages = [
     { code: 'en', label: 'English' },
     { code: 'te', label: 'తెలుగు' },
@@ -619,110 +48,226 @@ const NavVoiceControl = ({
     { code: 'ta', label: 'தமிழ்' },
     { code: 'ml', label: 'മലയാളം' },
   ];
-
+ 
+  // -----------------------
+  // Lifecycle
+  // -----------------------
   useEffect(() => {
     // Check if browser supports Speech Recognition
     if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
       setIsSupported(false);
       return;
     }
-
-    // Initialize speech recognition for wake word detection
+ 
+    // Initialize wake word detection (always in English)
     initializeWakeWordDetection();
-
+ 
     // Load command history
     const savedHistory = localStorage.getItem('voiceCommandHistory');
     if (savedHistory) {
-      setCommandHistory(JSON.parse(savedHistory));
+      try {
+        setCommandHistory(JSON.parse(savedHistory));
+      } catch (e) {
+        console.warn('Failed to parse voiceCommandHistory', e);
+      }
     }
+ 
+    // Load reward points
+    loadRewardPoints();
+ 
+    // Event listeners
+    window.addEventListener('rewardPointsUpdated', handleRewardPointsUpdate);
+    window.addEventListener('storage', handleStorageChange);
+ 
+    return () => {
+      // Remove listeners
+      window.removeEventListener('rewardPointsUpdated', handleRewardPointsUpdate);
+      window.removeEventListener('storage', handleStorageChange);
+ 
+      // Stop recognition if running
+      try {
+        if (recognitionRef.current) {
+          recognitionRef.current.onresult = null;
+          recognitionRef.current.onend = null;
+          recognitionRef.current.onerror = null;
+          recognitionRef.current.stop();
+          recognitionRef.current = null;
+        }
+      } catch (err) {
+        // ignore
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
+ 
+  // -----------------------
+  // Reward points helpers
+  // -----------------------
+  const loadRewardPoints = () => {
+    const points = parseInt(localStorage.getItem('rewardPoints'), 10) || 0;
+    setCurrentRewardPoints(points);
+  };
+ 
+  const handleRewardPointsUpdate = (event) => {
+    if (event?.detail?.rewardPoints !== undefined) {
+      setCurrentRewardPoints(event.detail.rewardPoints);
+    }
+  };
+ 
+  const handleStorageChange = (e) => {
+    if (e.key === 'rewardPoints') {
+      const points = parseInt(e.newValue, 10) || 0;
+      setCurrentRewardPoints(points);
+    }
+ 
+    if (e.key === 'voiceCommandHistory') {
+      try {
+        const newHistory = JSON.parse(e.newValue || '[]');
+        setCommandHistory(newHistory);
+      } catch (err) {
+        // ignore
+      }
+    }
+  };
+ 
+  // -----------------------
+  // Wake-word detection (FORCED to English)
+  // -----------------------
   const initializeWakeWordDetection = () => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+ 
+    // Stop any existing recognition first
+    try {
+      if (recognitionRef.current) {
+        recognitionRef.current.onresult = null;
+        recognitionRef.current.onend = null;
+        recognitionRef.current.onerror = null;
+        recognitionRef.current.stop();
+        recognitionRef.current = null;
+      }
+    } catch (err) {
+      // ignore
+    }
+ 
     const recognition = new SpeechRecognition();
-
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = 'en-US';
-
+    recognition.lang = 'en-US'; // <<-- FORCE English for wake-word
+ 
     recognition.onresult = (event) => {
       let finalTranscript = '';
       let interimTranscript = '';
-
+ 
       for (let i = event.resultIndex; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript;
+        const transcriptChunk = event.results[i][0].transcript;
         if (event.results[i].isFinal) {
-          finalTranscript += transcript;
+          finalTranscript += transcriptChunk;
         } else {
-          interimTranscript += transcript;
+          interimTranscript += transcriptChunk;
         }
       }
-
+ 
       const combinedTranscript = (finalTranscript + interimTranscript).toLowerCase();
-
-      // Check for wake word
+ 
+      // Check for wake word variations
       if (
         combinedTranscript.includes('hey nov') ||
         combinedTranscript.includes('hello nov') ||
         combinedTranscript.includes('hi nov') ||
         combinedTranscript.includes('okay nov') ||
-        combinedTranscript.includes('novya')
+        combinedTranscript.includes('novya') ||
+        combinedTranscript.includes('hey now')
       ) {
         setShowWakeWord(true);
         setIsActive(true);
+        speak("Yes! I'm listening. How can I help you?");
+        // Give a short delay then start command listener
         setTimeout(() => {
           startCommandListening();
           setShowWakeWord(false);
-        }, 1000);
+        }, 800);
       }
     };
-
+ 
     recognition.onerror = (event) => {
-      console.error('Wake word detection error:', event.error);
+      // Log but don't break the app
+      console.error('Wake word detection error:', event?.error || event);
     };
-
-    recognition.start();
-    recognitionRef.current = recognition;
+ 
+    try {
+      recognition.start();
+      recognitionRef.current = recognition;
+    } catch (err) {
+      console.warn('Could not start wake-word recognition', err);
+    }
   };
-
+ 
+  // -----------------------
+  // Command listening (FORCED to English)
+  // -----------------------
   const startCommandListening = () => {
     if (!isSupported) return;
-
+ 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+ 
+    // Stop any existing recognition used for wake-word to avoid conflicts
+    try {
+      if (recognitionRef.current) {
+        recognitionRef.current.onresult = null;
+        recognitionRef.current.onend = null;
+        recognitionRef.current.onerror = null;
+        recognitionRef.current.stop();
+        recognitionRef.current = null;
+      }
+    } catch (err) {
+      // ignore
+    }
+ 
     const recognition = new SpeechRecognition();
-
     recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.lang = 'en-US';
-
-    recognition.start();
+    recognition.interimResults = true;
+    recognition.lang = 'en-US'; // <<-- FORCE English for command recognition
+ 
+    try {
+      recognition.start();
+    } catch (err) {
+      console.warn('Could not start command recognition', err);
+      return;
+    }
+ 
     setListening(true);
     setTranscript('');
     setIsActive(true);
-
+ 
     recognition.onresult = (event) => {
-      const text = event.results[0][0].transcript;
-      setTranscript(text);
-      processVoiceCommand(text);
-      setListening(false);
-      setIsActive(false);
-
-      // Add to command history
-      const newCommand = {
-        text,
-        timestamp: new Date().toISOString(),
-        success: true,
-      };
-      const updatedHistory = [newCommand, ...commandHistory.slice(0, 9)];
-      setCommandHistory(updatedHistory);
-      localStorage.setItem('voiceCommandHistory', JSON.stringify(updatedHistory));
+      let interimTranscript = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) {
+          const text = event.results[i][0].transcript.trim();
+          // save final transcript and process
+          setTranscript(text);
+          processVoiceCommand(text);
+        } else {
+          interimTranscript += event.results[i][0].transcript;
+        }
+      }
+      // show interim while speaking
+      if (interimTranscript) setTranscript(interimTranscript);
     };
-
+ 
     recognition.onerror = (event) => {
-      console.error('Speech recognition error:', event.error);
+      console.error('Speech recognition error:', event?.error || event);
       setListening(false);
       setIsActive(false);
-
+ 
+      if (event?.error === 'no-speech') {
+        speak("I didn't hear anything. Please try again.");
+      } else if (event?.error === 'audio-capture') {
+        speak("I can't access your microphone. Please check your settings.");
+      }
+ 
       // Add failed command to history
       const newCommand = {
         text: 'Recognition failed',
@@ -731,294 +276,183 @@ const NavVoiceControl = ({
       };
       const updatedHistory = [newCommand, ...commandHistory.slice(0, 9)];
       setCommandHistory(updatedHistory);
-      localStorage.setItem('voiceCommandHistory', JSON.stringify(updatedHistory));
+      try {
+        localStorage.setItem('voiceCommandHistory', JSON.stringify(updatedHistory));
+      } catch (e) {
+        // ignore
+      }
     };
-
+ 
     recognition.onend = () => {
       setListening(false);
       setIsActive(false);
+      // restart wake-word detection after commands end
+      setTimeout(() => {
+        initializeWakeWordDetection();
+      }, 500);
     };
+ 
+    recognitionRef.current = recognition;
   };
-
+ 
   const startManualListening = () => {
-    startCommandListening();
+    speak('What would you like to do?');
+    setTimeout(() => {
+      startCommandListening();
+    }, 450);
   };
-
-  const handleLanguageChange = (code) => {
-    i18n.changeLanguage(code);
-    setLanguageDropdownOpen(false);
-    speak(`${languages.find((lang) => lang.code === code)?.label || 'Language'} selected`);
-  };
-
+ 
   const handleLogout = () => {
     speak('Logging out...');
     // Add your logout logic here
     navigate('/');
   };
-
-  const processVoiceCommand = (command) => {
-    const lowerCommand = command.toLowerCase().trim();
-
-    console.log('Processing voice command:', lowerCommand);
-
-    // Language change commands
+ 
+  // -----------------------
+  // Command processing helpers
+  // -----------------------
+  const cleanupAfterCommand = () => {
+    setLanguageDropdownOpen(false);
+    setAvatarDropdownOpen(false);
+  };
+ 
+  const processRewardPointsCommand = (lowerCommand) => {
     if (
-      lowerCommand.includes('language') ||
-      lowerCommand.includes('change language') ||
-      lowerCommand.includes('switch language')
+      lowerCommand.includes('open reward') ||
+      lowerCommand.includes('show reward') ||
+      lowerCommand.includes('rewards tab') ||
+      lowerCommand.includes('my reward') ||
+      lowerCommand.includes('reward history') ||
+      lowerCommand.includes('points history') ||
+      lowerCommand.includes('how many coins') ||
+      lowerCommand.includes('how many points') ||
+      lowerCommand.includes('check my coins')
     ) {
-      const langMatch = lowerCommand.match(
-        /\b(english|hindi|tamil|telugu|malayalam|kannada)\b/i
+      speak(`Opening your reward points. You have ${currentRewardPoints} coins.`);
+      openRewardPoint?.();
+      cleanupAfterCommand();
+ 
+      window.dispatchEvent(
+        new CustomEvent('voiceCommandTriggered', {
+          detail: { command: 'open rewards' },
+        })
       );
-
-      if (langMatch) {
-        const langCodeMap = {
-          english: 'en',
-          hindi: 'hi',
-          tamil: 'ta',
-          telugu: 'te',
-          malayalam: 'ml',
-          kannada: 'kn',
-        };
-        const selectedLang = langMatch[0].toLowerCase();
-        const langCode = langCodeMap[selectedLang];
-        if (langCode) {
-          speak(`${selectedLang} selected`);
-          i18n.changeLanguage(langCode);
-          setLanguageDropdownOpen(true);
-        }
+      return true;
+    }
+ 
+    if (lowerCommand.includes('how to earn') || lowerCommand.includes('earn coins')) {
+      speak('Here are some ways to earn coins. Opening rewards page.');
+      openRewardPoint?.();
+      setTimeout(() => setActiveTab?.('earn'), 150);
+      cleanupAfterCommand();
+      return true;
+    }
+ 
+    if (lowerCommand.includes('how to use') || lowerCommand.includes('use coins') || lowerCommand.includes('spend coins')) {
+      speak('Opening reward shop to spend your coins.');
+      openRewardPoint?.();
+      setTimeout(() => setActiveTab?.('use'), 150);
+      cleanupAfterCommand();
+      return true;
+    }
+ 
+    return false;
+  };
+ 
+  const processVoiceCommand = (command) => {
+    if (!command) return;
+    const lowerCommand = command.toLowerCase().trim();
+    console.log('Processing voice command:', lowerCommand);
+ 
+    // Save to history (successful)
+    const historyEntry = {
+      text: command,
+      timestamp: new Date().toISOString(),
+      success: true,
+    };
+    const updatedHistory = [historyEntry, ...commandHistory.slice(0, 9)];
+    setCommandHistory(updatedHistory);
+    try {
+      localStorage.setItem('voiceCommandHistory', JSON.stringify(updatedHistory));
+    } catch (e) {
+      // ignore
+    }
+ 
+    // Reward points commands
+    if (processRewardPointsCommand(lowerCommand)) return;
+ 
+    // LANGUAGE MATCH (this changes UI i18n but voice recognition remains English)
+    const langMatch = lowerCommand.match(/\b(english|hindi|tamil|telugu|malayalam|kannada)\b/);
+    if (langMatch) {
+      const lang = langMatch[1];
+      const map = { english: 'en', hindi: 'hi', tamil: 'ta', telugu: 'te', malayalam: 'ml', kannada: 'kn' };
+      const code = map[lang];
+      if (code) {
+        i18n.changeLanguage(code);
+        speak(`${lang.charAt(0).toUpperCase() + lang.slice(1)} language selected`);
+        cleanupAfterCommand();
         return;
       }
-
-      speak('Opening language selector');
-      setLanguageDropdownOpen(true);
+    }
+ 
+    if (/\b(change|switch|set).*language\b/.test(lowerCommand) && !langMatch) {
+      speak("Which language would you like? Say for example, 'change language to Hindi'.");
+      cleanupAfterCommand();
       return;
     }
-
-    // Close dropdown commands
-    if (
-      lowerCommand.includes('close') ||
-      lowerCommand.includes('hide') ||
-      lowerCommand.includes('go back')
-    ) {
-      if (languageDropdownOpen) {
-        setLanguageDropdownOpen(false);
-        speak('Language selector closed');
-        return;
-      }
-      if (avatarDropdownOpen) {
-        setAvatarDropdownOpen(false);
-        speak('Profile menu closed');
-        return;
-      }
-    }
-
+ 
     // Profile/Avatar commands
-    if (
-      lowerCommand.includes('profile') ||
-      lowerCommand.includes('avatar') ||
-      lowerCommand.includes('my profile') ||
-      lowerCommand.includes('account')
-    ) {
+    if (lowerCommand.includes('profile') || lowerCommand.includes('avatar') || lowerCommand.includes('my profile') || lowerCommand.includes('account')) {
       if (lowerCommand.includes('open') || lowerCommand.includes('show')) {
-        speak('Opening your profile menu');
+        speak('Opening your profile');
         setAvatarDropdownOpen(true);
         return;
       }
-
+ 
       if (lowerCommand.includes('view') || lowerCommand.includes('go to')) {
         speak('Opening your profile page');
         onNavigate?.('/user-details');
         setAvatarDropdownOpen(false);
         return;
       }
-
-      speak('Opening profile menu');
+ 
+      speak('Opening profile');
       setAvatarDropdownOpen(true);
       return;
     }
-
+ 
     // Logout command
-    if (
-      lowerCommand.includes('logout') ||
-      lowerCommand.includes('sign out') ||
-      lowerCommand.includes('log out')
-    ) {
+    if (lowerCommand.includes('logout') || lowerCommand.includes('sign out') || lowerCommand.includes('log out')) {
       speak('Logging you out');
       handleLogout();
       return;
     }
-
+ 
     // Notification commands
-    if (
-      lowerCommand.includes('notification') ||
-      lowerCommand.includes('notifications') ||
-      lowerCommand.includes('alerts')
-    ) {
-      if (
-        lowerCommand.includes('mark all read') ||
-        lowerCommand.includes('read all')
-      ) {
-        speak('Marking all notifications as read');
-        markAllRead?.();
-        return;
-      }
-
-      if (
-        lowerCommand.includes('clear all') ||
-        lowerCommand.includes('delete all')
-      ) {
-        speak('Clearing all notifications');
-        clearAllNotifications?.();
-        return;
-      }
-
+    if (lowerCommand.includes('notification') || lowerCommand.includes('notifications') || lowerCommand.includes('alerts')) {
       speak('Opening notifications');
       openNotifications?.();
+      cleanupAfterCommand();
       return;
     }
-
+ 
     // Calendar commands
-    if (
-      lowerCommand.includes('calendar') ||
-      lowerCommand.includes('schedule') ||
-      lowerCommand.includes('my schedule')
-    ) {
-      if (
-        lowerCommand.includes('add') ||
-        lowerCommand.includes('create') ||
-        lowerCommand.includes('new')
-      ) {
-        speak('Adding new schedule. Please select a date.');
-        AddSchedule?.(new Date());
-        openCalendar?.();
-        return;
-      }
-
-      if (
-        lowerCommand.includes('edit') ||
-        lowerCommand.includes('modify') ||
-        lowerCommand.includes('update')
-      ) {
-        speak('Opening schedule editor');
-        EditSchedule?.(new Date());
-        openCalendar?.();
-        return;
-      }
-
-      if (
-        lowerCommand.includes('delete') ||
-        lowerCommand.includes('remove')
-      ) {
-        speak('Deleting schedule');
-        deleteSchedule?.(new Date());
-        return;
-      }
-
+    if (lowerCommand.includes('calendar') || lowerCommand.includes('schedule') || lowerCommand.includes('my schedule')) {
       speak('Opening your study calendar');
       openCalendar?.();
+      cleanupAfterCommand();
       return;
     }
-
-    // Schedule management commands
-    if (
-      lowerCommand.includes('save schedule') ||
-      lowerCommand.includes('save changes')
-    ) {
-      speak('Saving your schedule');
-      SaveSchedule?.();
-      return;
-    }
-
-    if (
-      lowerCommand.includes('cancel schedule') ||
-      lowerCommand.includes('cancel editing')
-    ) {
-      speak('Cancelling schedule changes');
-      CancelSchedule?.();
-      return;
-    }
-
-    // ⭐ REWARD POINTS VOICE COMMANDS — FIXED & IMPROVED
-    if (
-      lowerCommand.includes('reward') ||
-      lowerCommand.includes('rewards') ||
-      lowerCommand.includes('points') ||
-      lowerCommand.includes('coins') ||
-      lowerCommand.includes('score')
-    ) {
-      // HISTORY TAB
-      if (
-        lowerCommand.includes('history') ||
-        lowerCommand.includes('show history') ||
-        lowerCommand.includes('check history') ||
-        lowerCommand.includes('reward history') ||
-        lowerCommand.includes('points history')
-      ) {
-        speak('Opening your reward points history');
-        openRewardPoint?.();
-        loadRewardsHistory?.();
-        openhistoryTab?.();
-        return;
-      }
-
-      // EARN TAB
-      if (
-        lowerCommand.includes('earn') ||
-        lowerCommand.includes('earning') ||
-        lowerCommand.includes('how to earn') ||
-        lowerCommand.includes('earn points')
-      ) {
-        speak('Showing ways to earn reward points');
-        openRewardPoint?.();
-        openearnTab?.();
-        return;
-      }
-
-      // USE / REDEEM TAB
-      if (
-        lowerCommand.includes('use') ||
-        lowerCommand.includes('spend') ||
-        lowerCommand.includes('redeem') ||
-        lowerCommand.includes('redeem points') ||
-        lowerCommand.includes('redeem rewards')
-      ) {
-        speak('Showing how to use your reward points');
-        openRewardPoint?.();
-        openuseTab?.(); // ✅ previously commented, now active
-        return;
-      }
-
-      // CLEAR HISTORY (if you want to support via voice)
-      if (
-        lowerCommand.includes('clear history') ||
-        lowerCommand.includes('delete history') ||
-        lowerCommand.includes('reset history')
-      ) {
-        speak('Clearing your reward points history');
-        clearAllRewardsHistory?.();
-        return;
-      }
-
-      // DEFAULT → OPEN REWARD PANEL
-      speak('Opening your reward points');
-      openRewardPoint?.();
-      return;
-    }
-
+ 
     // Streak commands
-    if (
-      lowerCommand.includes('streak') ||
-      lowerCommand.includes('my streak') ||
-      lowerCommand.includes('streak progress') ||
-      lowerCommand.includes('fire')
-    ) {
+    if (lowerCommand.includes('streak') || lowerCommand.includes('my streak') || lowerCommand.includes('streak progress') || lowerCommand.includes('fire')) {
       speak('Showing your learning streak');
       openStreak?.();
+      cleanupAfterCommand();
       return;
     }
-
-    // Enhanced navigation commands
+ 
+    // Navigation map
     const navigationCommands = {
       mocktest: '/mock-test',
       'mock test': '/mock-test',
@@ -1040,155 +474,145 @@ const NavVoiceControl = ({
       'quiz badges': '/quizbadges',
       badges: '/quizbadges',
       'profile page': '/user-details',
+      'view profile': '/user-details',
       'my profile': '/user-details',
       'spin wheel': '/spin-wheel',
       wheel: '/spin-wheel',
       'voice control': location.pathname,
       'voice commands': location.pathname,
+      'reward shop': () => {
+        speak('Opening reward points section');
+        openRewardPoint?.();
+        setTimeout(() => {
+          setActiveTab?.('use');
+        }, 100);
+      },
+      'earn coins': () => {
+        speak('Showing ways to earn coins');
+        openRewardPoint?.();
+        setTimeout(() => {
+          setActiveTab?.('earn');
+        }, 100);
+      },
     };
-
-    // Check for navigation commands
-    for (const [key, path] of Object.entries(navigationCommands)) {
+ 
+    for (const [key, handler] of Object.entries(navigationCommands)) {
       if (lowerCommand.includes(key)) {
-        const action = key === 'home' ? 'dashboard' : key;
-        speak(`Opening ${action}`);
-        if (onNavigate) {
-          onNavigate(path);
+        if (typeof handler === 'function') {
+          handler();
         } else {
-          navigate(path);
+          const action = key === 'home' ? 'dashboard' : key;
+          speak(`Opening ${action}`);
+          if (onNavigate) {
+            onNavigate(handler);
+          } else {
+            navigate(handler);
+          }
         }
-        // Close any open dropdowns
-        setLanguageDropdownOpen(false);
-        setAvatarDropdownOpen(false);
+        cleanupAfterCommand();
         return;
       }
     }
-
-    // Special action commands
-    if (
-      lowerCommand.includes('start mocktest') ||
-      lowerCommand.includes('begin mocktest')
-    ) {
-      const chapterMatch =
-        lowerCommand.match(/chapter\s+(\d+)/i) ||
-        lowerCommand.match(/chapter\s+([a-z\s]+)/i);
+ 
+    // Special actions: start mocktest with chapter
+    if (lowerCommand.includes('start mocktest') || lowerCommand.includes('begin mocktest')) {
+      const chapterMatch = lowerCommand.match(/chapter\s+(\d+)/i);
       if (chapterMatch) {
         const chapter = chapterMatch[1];
-        speak(
-          `Starting mock test for chapter ${chapter}. Please select your subject.`
-        );
+        speak(`Starting mock test for chapter ${chapter}. Please select your subject.`);
         navigate('/mock-test');
       } else {
-        speak(
-          'Opening mock test page. You can select your subject and chapter.'
-        );
+        speak('Opening mock test page. You can select your subject and chapter.');
         navigate('/mock-test');
       }
-      // Close any open dropdowns
-      setLanguageDropdownOpen(false);
-      setAvatarDropdownOpen(false);
+      cleanupAfterCommand();
       return;
     }
-
-    if (
-      lowerCommand.includes('start quick practice') ||
-      lowerCommand.includes('begin practice')
-    ) {
+ 
+    if (lowerCommand.includes('start quick practice') || lowerCommand.includes('begin practice')) {
       speak('Starting quick practice session. Get ready to answer questions!');
       navigate('/quick-practice');
-      // Close any open dropdowns
-      setLanguageDropdownOpen(false);
-      setAvatarDropdownOpen(false);
+      cleanupAfterCommand();
       return;
     }
-
+ 
     // Help commands
-    if (
-      lowerCommand.includes('what can you do') ||
-      lowerCommand.includes('your commands') ||
-      lowerCommand.includes('help')
-    ) {
-      const helpMessage = `I can help you: 
-navigate to pages like Mock Test, Classroom, Quick Practice, Spin Wheel and more,
-change language (say "change language to hindi"),
-open notifications ("show notifications"),
-manage your calendar and schedules,
-open reward points, earn and use tabs,
-open your profile menu,
-and more! 
-Try saying "open reward points history" or "open my streak".`;
+    if (lowerCommand.includes('what can you do') || lowerCommand.includes('your commands') || lowerCommand.includes('help')) {
+      const helpMessage = `I can help you: \n- Navigate to Mock Test, Classroom, Quick Practice, Spin Wheel and more,\n- Manage your reward points: say \"open reward points\", \"check my coins\", \"how to earn coins\", or \"how to use coins\",\n- Change language (say \"change language to hindi\"),\n- Open notifications (\"show notifications\"),\n- Manage your calendar and schedules,\n- Open your profile menu,\n- And more!\nTry saying \"Hey Nov... open reward points\" or \"Hey Nov... how many coins do I have?\"`;
       speak(helpMessage);
+      cleanupAfterCommand();
       return;
     }
-
+ 
     // Utility commands
     if (lowerCommand.includes('thank you') || lowerCommand.includes('thanks')) {
-      speak('You are welcome! Happy learning with Novya.');
+      speak('You are welcome! Keep earning those coins and happy learning with Novya.');
       return;
     }
-
+ 
     if (lowerCommand.includes('stop') || lowerCommand.includes('cancel')) {
       speak('Command cancelled.');
       return;
     }
-
-    if (
-      lowerCommand.includes('clear history') ||
-      lowerCommand.includes('reset history')
-    ) {
+ 
+    if (lowerCommand.includes('clear history') || lowerCommand.includes('reset history')) {
       setCommandHistory([]);
       localStorage.removeItem('voiceCommandHistory');
       speak('Voice command history cleared.');
       return;
     }
-
-    // Fallback response
-    speak(
-      `I heard: "${command}". Try saying "what can you do" to see available commands.`
-    );
+ 
+    // Fallback
+    const rewardSuggestion = currentRewardPoints > 0 ? ` By the way, you have ${currentRewardPoints} coins! Try saying \"how to use coins\" to learn how to spend them.` : ' Try saying \"how to earn coins\" to start collecting rewards!';
+ 
+    speak(`I heard: \"${command}\".${rewardSuggestion}`);
   };
-
+ 
+  // -----------------------
+  // TTS
+  // -----------------------
   const speak = (text) => {
     if ('speechSynthesis' in window) {
-      // Cancel any ongoing speech
-      window.speechSynthesis.cancel();
-
+      try {
+        window.speechSynthesis.cancel();
+      } catch (e) {
+        // ignore
+      }
+ 
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.9;
-      utterance.pitch = 1;
-      utterance.volume = 0.8;
-
-      utterance.onstart = () => {
-        console.log('Speaking:', text);
-      };
-
-      utterance.onerror = (event) => {
-        console.error('Speech synthesis error:', event);
-      };
-
-      window.speechSynthesis.speak(utterance);
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+      utterance.volume = 0.9;
+ 
+      const voices = window.speechSynthesis.getVoices() || [];
+      const preferredVoice = voices.find((voice) => voice.name.includes('Google') || voice.name.includes('Natural') || (voice.lang || '').startsWith('en'));
+      if (preferredVoice) utterance.voice = preferredVoice;
+ 
+      utterance.onstart = () => console.log('Speaking:', text);
+      utterance.onerror = (event) => console.error('Speech synthesis error:', event);
+ 
+      try {
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        console.error('Failed to speak', e);
+      }
     } else {
       console.log('Text to speak:', text);
     }
   };
-
-  if (!isSupported) {
-    return null;
-  }
-
+ 
+  if (!isSupported) return null;
+ 
   return (
-    <div
-      className="voice-control-container"
-      style={{ position: 'relative', display: 'flex', alignItems: 'center' }}
-    >
+    <div className="voice-control-container" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
       {/* Wake Word Indicator */}
       {showWakeWord && (
         <div className="wake-word-indicator">
           <FaRobot size={16} />
-          <span>Hey Nov! Listening...</span>
+          <span style={{ marginLeft: 6 }}>Hey Nov! Listening...</span>
         </div>
       )}
-
+ 
       <button
         onClick={startManualListening}
         className="mic-btn"
@@ -1206,42 +630,25 @@ Try saying "open reward points history" or "open my streak".`;
           transition: 'all 0.3s ease',
         }}
       >
-        <i
-          className={`bi ${listening ? 'bi-mic-fill' : 'bi-mic'}`}
-          style={{
-            fontSize: '1.3rem',
-            color: listening ? '#f96e6eff' : '#0b0b0bff',
-          }}
-        ></i>
+        {listening ? <FaMicrophoneSlash size={18} color="#f96e6e" /> : <FaMicrophone size={18} color="#0b0b0b" />}
       </button>
-
+ 
       {listening && (
         <div className="voice-listening-indicator">
-          <div className="pulse-ring"></div>
-          <span>Listening... </span>
+          <div className="pulse-ring" />
+          <span style={{ marginLeft: 8 }}>Listening...</span>
         </div>
       )}
-
-      {/* Voice Command Tips */}
-      <div className="voice-tips" style={{ marginLeft: '8px' }}>
-        <div
-          className="tip-item"
-          style={{
-            background: '#f3f4f6',
-            padding: '4px 8px',
-            borderRadius: '12px',
-            fontSize: '12px',
-            color: '#6b7280',
-          }}
-        >
-          Try: "Hey Nov... open reward points"
+ 
+      {transcript && (
+        <div className="voice-transcript">
+          <strong>You said:</strong>&nbsp;"{transcript}"
         </div>
-      </div>
+      )}
     </div>
   );
 };
-
+ 
 export default NavVoiceControl;
-
-
-
+ 
+ 
