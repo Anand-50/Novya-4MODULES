@@ -2344,6 +2344,73 @@
 
 "us": {
     "sub_mit": "Submit"
-}
+},
+"accountOnboarding": {
+    "title": "Account Onboarding",
+    "subtitle": "Review and approve student and parent accounts",
+    "stats": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "totalAccounts": "Total Accounts",
+      "students": "Students",
+      "parents": "Parents"
+    },
+    "search": {
+      "placeholder": "Search by name or email..."
+    },
+    "filters": {
+      "type": "Type",
+      "status": "Status",
+      "show": "Show",
+      "allTypes": "All Types",
+      "allStatus": "All Status",
+      "student": "Students",
+      "parent": "Parents",
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "table": {
+      "select": "SELECT",
+      "nameRole": "NAME & ROLE",
+      "contactInfo": "CONTACT INFO",
+      "school": "SCHOOL",
+      "registrationDate": "REGISTRATION DATE",
+      "status": "STATUS",
+      "actions": "ACTIONS",
+      "role": "Role",
+      "email": "Email",
+      "phone": "Phone"
+    },
+    "bulkActions": {
+      "selected": "account(s) selected",
+      "approve": "Approve",
+      "reject": "Reject"
+    },
+    "actions": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "pagination": {
+      "showing": "Showing",
+      "to": "to",
+      "of": "of",
+      "accounts": "accounts",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "messages": {
+      "noResults": "No accounts found matching your criteria.",
+      "noAccounts": "No accounts available"
+    }
+  },
+
+
+  "onboarding": "Onboarding"
+
+ 
 }
 

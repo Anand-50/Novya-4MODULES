@@ -2402,7 +2402,70 @@
 
   "us": {
     "sub_mit": "सबमिट करें"
-  }
+  },
+  "accountOnboarding": {
+    "title": "खाता ऑनबोर्डिंग",
+    "subtitle": "छात्र और अभिभावक खातों की समीक्षा और स्वीकृति",
+    "stats": {
+      "pending": "लंबित",
+      "approved": "स्वीकृत",
+      "rejected": "अस्वीकृत",
+      "totalAccounts": "कुल खाते",
+      "students": "छात्र",
+      "parents": "अभिभावक"
+    },
+    "search": {
+      "placeholder": "नाम या ईमेल से खोजें..."
+    },
+    "filters": {
+      "type": "प्रकार",
+      "status": "स्थिति",
+      "show": "दिखाएं",
+      "allTypes": "सभी प्रकार",
+      "allStatus": "सभी स्थितियाँ",
+      "student": "छात्र",
+      "parent": "अभिभावक",
+      "pending": "लंबित",
+      "approved": "स्वीकृत",
+      "rejected": "अस्वीकृत"
+    },
+    "table": {
+      "select": "चुनें",
+      "nameRole": "नाम और भूमिका",
+      "contactInfo": "संपर्क जानकारी",
+      "school": "स्कूल",
+      "registrationDate": "पंजीकरण तिथि",
+      "status": "स्थिति",
+      "actions": "कार्रवाई",
+      "role": "भूमिका",
+      "email": "ईमेल",
+      "phone": "फोन"
+    },
+    "bulkActions": {
+      "selected": "खाते चुने गए",
+      "approve": "स्वीकृत करें",
+      "reject": "अस्वीकृत करें"
+    },
+    "actions": {
+      "approve": "स्वीकृत करें",
+      "reject": "अस्वीकृत करें",
+      "approved": "स्वीकृत",
+      "rejected": "अस्वीकृत"
+    },
+    "pagination": {
+      "showing": "दिखा रहा है",
+      "to": "से",
+      "of": "में से",
+      "accounts": "खाते",
+      "previous": "पिछला",
+      "next": "अगला"
+    },
+    "messages": {
+      "noResults": "आपकी कसौटी से मेल खाता कोई खाता नहीं मिला।",
+      "noAccounts": "कोई खाते उपलब्ध नहीं"
+    }
+  },
+"onboarding": "ऑनबोर्डिंग"
 
 
 

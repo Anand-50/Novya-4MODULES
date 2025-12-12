@@ -131,7 +131,8 @@ function Quiz() {
 
   // Fetch classes
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/classes")
+    // fetch("http://127.0.0.1:8000/classes")
+     fetch("http://127.0.0.1:8000/api/v1/student/quizzes/quickpractise/classes")
       .then((res) => res.json())
       .then((data) => setClasses(data.classes))
       .catch(() => setError(t('quiz_data_issue')));
@@ -140,7 +141,8 @@ function Quiz() {
   const fetchSubjects = (className) => {
     if (!className) return;
     setLoading(true);
-    fetch(`http://127.0.0.1:8000/chapters?class_name=${className}`)
+    // fetch(`http://127.0.0.1:8000/chapters?class_name=${className}`)
+    fetch(`http://127.0.0.1:8000/api/v1/student/quizzes/quickpractise/chapters?class_name=${className}`)
       .then((res) => res.json())
       .then((data) => {
         setSubjects(data.chapters || []);
@@ -155,7 +157,9 @@ function Quiz() {
   const fetchSubtopics = (className, subject) => {
     if (!className || !subject) return;
     setLoading(true);
-    fetch(`http://127.0.0.1:8000/subtopics?class_name=${className}&subject=${subject}`)
+    // fetch(`http://127.0.0.1:8000/subtopics?class_name=${className}&subject=${subject}`)
+    fetch(`http://127.0.0.1:8000/api/v1/student/quizzes/quickpractise/subtopics?class_name=${className}&subject=${encodeURIComponent(subject)}`)
+ 
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data.subtopics)) {
@@ -178,10 +182,8 @@ function Quiz() {
     if (!subtopic) return;
     setLoading(true);
 
-    const url = `http://127.0.0.1:8000/quiz?subtopic=${encodeURIComponent(
-      subtopic
-    )}&currentLevel=${level}&retry=${retry}&language=${encodeURIComponent(language)}`;
-
+    // const url = `http://127.0.0.1:8000/quiz?subtopic=${encodeURIComponent(subtopic)}&currentLevel=${level}&retry=${retry}&language=${encodeURIComponent(language)}`;
+       const url = `http://127.0.0.1:8000/api/v1/student/quizzes/quickpractise/quiz?subtopic=${encodeURIComponent(subtopic)}&language=${encodeURIComponent(language)}`;
     console.log("Fetching quiz with URL:", url);
     console.log("Language being sent:", language);
 

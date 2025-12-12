@@ -483,8 +483,8 @@ function MockTest() {
         user_answer: userAnswers[index] ? q.options[userAnswers[index]] : 'Not attempted'
       }));
 
-      const response = await fetch('http://localhost:8000/generate-explanations', {
-        method: 'POST',
+      const response = await fetch('http://localhost:8000/api/v1/student/quizzes/mocktest/generate-explanations', {
+                method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -555,7 +555,7 @@ function MockTest() {
 
   // Fetch classes
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/classes")
+      fetch("http://127.0.0.1:8000/api/v1/student/quizzes/quickpractise/classes")
       .then(res => {
         if (!res.ok) throw new Error("Failed to fetch classes");
         return res.json();

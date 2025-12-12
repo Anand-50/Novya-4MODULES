@@ -191,7 +191,8 @@ const LessonPage = () => {
     setShowQuickActions(false);
 
     try {
-      const response = await fetch('http://localhost:8000/ai-assistant/chat', {
+      // const response = await fetch('http://localhost:8000/ai-assistant/chat', {
+      const response = await fetch('http://localhost:8000/api/v1/student/AiAssistant/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -675,7 +676,9 @@ const LessonPage = () => {
   const generateOverview = async () => {
     setIsGeneratingOverview(true);
     try {
-      const response = await fetch('http://localhost:8000/ai-assistant/generate-overview', {
+      // const response = await fetch('http://localhost:8000/ai-assistant/generate-overview', {
+
+            const response = await fetch('http://localhost:8000/api/v1/student/AiAssistant/generate-overview', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -75,6 +75,7 @@ import UserList from './modules/teacher/Userlist';
 import StudentDetails from './modules/teacher/Studentdetails';
 import ParentDetails from './modules/teacher/Parentdetails';
 import TeacherResults from './modules/teacher/Results';
+import OnboardingPage from './modules/teacher/Onboarding';
 
 import './modules/parent/styles.css';
 
@@ -419,6 +420,16 @@ function App() {
               </RoleRoute>
             </ProtectedRoute>
           } />
+
+            <Route path="/teacher/onboarding" element={
+  <ProtectedRoute>
+    <RoleRoute requiredRole="teacher">
+      <div style={{ marginLeft: '250px', padding: '0' }}>
+        <OnboardingPage />
+      </div>
+    </RoleRoute>
+  </ProtectedRoute>
+} />
 
           {/* Teacher Results Route */}
           <Route path="/teacher/results" element={
